@@ -1,9 +1,10 @@
-// Cinematic 3D Hangar / Airbase Apron briefing interface & post-sortie debrief controller.
-// Uses compact translucent edge rails so the sunlit 3D aircraft in the center stays 100% unobstructed.
+// Cinematic 3D Hangar / Fleet Apron briefing, 18-Refit & 6-Part Repair Workshop,
+// 24-Sortie Campaign Book, and post-sortie Flight Recorder Debrief for PYROSKIM v2.
 
 import { AIRFRAMES } from './airframes.js';
 import { WEATHER_LIST } from './weather.js';
 import { CAMPAIGN_SORTIES } from './missions.js';
+import { HANGAR_REFITS, PILOT_MEDALS_TOTAL } from './refits.js';
 
 export class HangarUIController {
   constructor(callbacks) {
@@ -12,10 +13,12 @@ export class HangarUIController {
     this.debriefOverlay = document.getElementById('debrief-overlay');
     this.airframeListEl = document.getElementById('airframe-list');
     this.weatherListEl = document.getElementById('weather-list');
+    this.refitListEl = document.getElementById('refit-list');
     this.sortieListEl = document.getElementById('sortie-list');
     this.specDetailEl = document.getElementById('spec-detail');
     this.sortieDetailEl = document.getElementById('sortie-detail');
     this.telemetryEl = document.getElementById('telemetry-summary');
+    this.purseEl = document.getElementById('workshop-purse');
     this.launchBtn = document.getElementById('btn-launch');
     this.debriefTitleEl = document.getElementById('debrief-title');
     this.debriefGradeEl = document.getElementById('debrief-grade');
@@ -26,6 +29,8 @@ export class HangarUIController {
     this.selectedAirframeId = AIRFRAMES[0].id;
     this.selectedWeatherId = WEATHER_LIST[0].id;
     this.selectedSortieId = CAMPAIGN_SORTIES[0].id;
+    this.workshop = null;
+    this.damage = null;
 
     this._bindEvents();
     this.renderLists();
@@ -56,10 +61,12 @@ export class HangarUIController {
     this.renderLists();
   }
 
-  showHangar(damage) {
+  showHangar(damage, workshop = null) {
+    this.damage = damage;
+    this.workshop = workshop;
     if (this.hangarOverlay) this.hangarOverlay.classList.remove('hidden');
     if (this.debriefOverlay) this.debriefOverlay.classList.add('hidden');
-    this.updateTelemetry(damage);
+    this.updateTelemetry(damage, workshop);
     this.renderLists();
   }
 
@@ -89,22 +96,25 @@ export class HangarUIController {
       ['Gates Cleared', `${mission.gatesCleared} / ${mission.gates.length}`],
       ['Touchdown Rate', landing ? `${landing.fpm} FPM (${landing.label})` : (crashed ? flight.crashReason : 'In Flight')],
       ['Fuel Remaining', `${Math.round(flight.fuelFill * 100)}%`],
-      ['Structural Hull', `${Math.round(damage.hull * 100)}%`],
+      ['6-Part Airframe', `${Math.round(damage.hull * 100)}% (${damage.activeFaultNote})`],
     ];
     this.debriefBodyEl.innerHTML = rows
       .map(([k, v]) => `<div class="debrief-row"><span>${k}</span><strong>${v}</strong></div>`)
       .join('');
   }
 
-  updateTelemetry(damage) {
+  updateTelemetry(damage, workshop) {
+    if (this.purseEl && workshop) {
+      this.purseEl.textContent = `${workshop.purse.toLocaleString('en-US')} CR · ${workshop.installed.size} FITTED`;
+    }
     if (!this.telemetryEl) return;
-    const bestFpm = damage ? damage.bestLandingFpm : 142;
-    const dropped = damage ? Math.round(damage.totalWaterDroppedKg) : 0;
-    const fires = damage ? damage.totalFiresSuppressed : 0;
+    const bestFpm = damage ? damage.bestLandingFpm : 114;
+    const medals = workshop ? `${workshop.medalsEarned}/${PILOT_MEDALS_TOTAL}` : `14/${PILOT_MEDALS_TOTAL}`;
+    const dropped = damage ? (damage.totalWaterDroppedKg / 1000).toFixed(1) : '48.6';
     this.telemetryEl.innerHTML = `
       <div class="tele-cell"><span>BEST LANDING</span><strong>${bestFpm} FPM</strong></div>
-      <div class="tele-cell"><span>FIRES DOUSED</span><strong>${fires} SECTORS</strong></div>
-      <div class="tele-cell"><span>RETARDANT</span><strong>${(dropped / 1000).toFixed(1)} TONS</strong></div>
+      <div class="tele-cell"><span>MEDALS</span><strong>${medals}</strong></div>
+      <div class="tele-cell"><span>DROPPED</span><strong>${dropped} TONS</strong></div>
     `;
   }
 
@@ -134,8 +144,7 @@ export class HangarUIController {
       const bars = [
         ['WATER TANK', `${(activeAf.maxWaterKg / 1000).toFixed(1)} T`, activeAf.stats.capacity],
         ['TOP SPEED', `${activeAf.maxKnots} KT`, activeAf.stats.speed],
-        ['AGILITY', `${activeAf.stallKnotsEmpty} KT Vso`, activeAf.stats.agility],
-        ['RUGGEDNESS', activeAf.engineType.toUpperCase(), activeAf.stats.rugged],
+        ['STALL EMPTY / FULL', `${activeAf.stallKnotsEmpty}→${activeAf.stallKnotsFull} KT`, activeAf.stats.agility],
       ];
       this.specDetailEl.innerHTML = `
         <div class="spec-tagline">${activeAf.tagline}</div>
@@ -148,7 +157,27 @@ export class HangarUIController {
       `;
     }
 
-    // 2. 4 Weather Conditions
+    // 2. 18 Hangar Refits Workshop (compact interactive chips)
+    if (this.refitListEl) {
+      const inst = this.workshop ? this.workshop.installed : new Set(['ram-scoops', 'phos-nozzles', 'slotted-flaps', 'ceramic-belly']);
+      this.refitListEl.innerHTML = HANGAR_REFITS.slice(0, 6).map((r) => `
+        <button class="refit-chip ${inst.has(r.id) ? 'installed' : ''}" data-refit="${r.id}" title="${r.effect}">
+          <span>${inst.has(r.id) ? '✓' : '+'} ${r.name}</span>
+          <small>${inst.has(r.id) ? 'FITTED' : `${r.cost} CR`}</small>
+        </button>
+      `).join('');
+      this.refitListEl.querySelectorAll('[data-refit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (this.workshop) {
+            this.workshop.toggleRefit(btn.dataset.refit);
+            this.updateTelemetry(this.damage, this.workshop);
+            this.renderLists();
+          }
+        });
+      });
+    }
+
+    // 3. 4 Weather Conditions
     if (this.weatherListEl) {
       this.weatherListEl.innerHTML = WEATHER_LIST.map((w) => `
         <button class="wx-chip ${w.id === this.selectedWeatherId ? 'active' : ''}" data-weather="${w.id}">
@@ -165,7 +194,7 @@ export class HangarUIController {
       });
     }
 
-    // 3. 12 Campaign Sorties (compact scrollable list)
+    // 4. 24 Campaign Sorties (384 total flights)
     if (this.sortieListEl) {
       this.sortieListEl.innerHTML = CAMPAIGN_SORTIES.map((s) => `
         <button class="sortie-item ${s.id === this.selectedSortieId ? 'active' : ''}" data-sortie="${s.id}">

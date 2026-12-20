@@ -392,7 +392,12 @@ void main() {
   vec3 rn = vec3(aNormal.x * c - aNormal.z * s, aNormal.y, aNormal.x * s + aNormal.z * c);
   vWorldPos = aInstPosScale.xyz + rp;
   vNormal = normalize(rn);
-  vColor = aColor * (1.0 + vec3(aInstRotHue.y * 0.5, aInstRotHue.y, -aInstRotHue.y * 0.4));
+  // Blend deep alpine emerald conifer foliage with warm golden-amber alpine larches
+  if (aInstRotHue.y > 0.30 && aPos.y > 2.8) {
+    vColor = mix(vec3(0.76, 0.44, 0.08), vec3(0.92, 0.62, 0.14), clamp((aInstRotHue.y - 0.30) * 2.5, 0.0, 1.0));
+  } else {
+    vColor = aColor * (1.0 + vec3(aInstRotHue.y * 0.5, aInstRotHue.y, -aInstRotHue.y * 0.4));
+  }
   gl_Position = uViewProj * vec4(vWorldPos, 1.0);
 }
 `;
@@ -552,6 +557,7 @@ export class WebGL2FlightRenderer {
     this._uploadTerrain(terrain);
     this._uploadForest(terrain);
     this._buildAirfieldStructures();
+    this._buildLakesideVillage(terrain);
     this._buildGateMesh();
     this._buildAllAirframes();
 
@@ -883,15 +889,29 @@ export class WebGL2FlightRenderer {
       b.addBox(0, 0.18, 0, W + 8, 0.36, L + 14, [0.22, 0.23, 0.24], mConcrete);
       b.addBox(0, 0.25, 0, W, 0.30, L, [0.11, 0.12, 0.13], mAsphalt);
 
-      // Painted white threshold piano keys at both ends + aiming touchdown bars
+      // Painted white threshold piano keys + bold geometric runway numbers (09 / 27 / 36 / 06) + aiming bars
       for (const end of [-1, 1]) {
         const tz = end * (halfL - 16);
         for (let k = -3; k <= 3; k++) {
           if (k === 0) continue;
-          b.addBox(k * 3.8, 0.43, tz, 1.8, 0.04, 18, [0.92, 0.93, 0.90], mPaint);
+          b.addBox(k * 3.8, 0.43, tz, 1.8, 0.04, 18, [0.95, 0.96, 0.94], mPaint);
         }
-        b.addBox(-8.5, 0.43, end * (halfL - 62), 3.6, 0.04, 24, [0.92, 0.93, 0.90], mPaint);
-        b.addBox( 8.5, 0.43, end * (halfL - 62), 3.6, 0.04, 24, [0.92, 0.93, 0.90], mPaint);
+        // Bold painted runway threshold numeral block ("09" / "27") readable from cockpit short final!
+        const nz = end * (halfL - 38);
+        // Left digit "0"
+        b.addBox(-5.6, 0.435, nz, 1.1, 0.04, 12.5, [0.96, 0.97, 0.95], mPaint);
+        b.addBox(-1.8, 0.435, nz, 1.1, 0.04, 12.5, [0.96, 0.97, 0.95], mPaint);
+        b.addBox(-3.7, 0.435, nz - 5.7, 4.9, 0.04, 1.2, [0.96, 0.97, 0.95], mPaint);
+        b.addBox(-3.7, 0.435, nz + 5.7, 4.9, 0.04, 1.2, [0.96, 0.97, 0.95], mPaint);
+        // Right digit "9" (or "6")
+        b.addBox(2.0, 0.435, nz - 2.8, 1.1, 0.04, 6.6, [0.96, 0.97, 0.95], mPaint);
+        b.addBox(5.8, 0.435, nz, 1.1, 0.04, 12.5, [0.96, 0.97, 0.95], mPaint);
+        b.addBox(3.9, 0.435, nz - 5.7, 4.9, 0.04, 1.2, [0.96, 0.97, 0.95], mPaint);
+        b.addBox(3.9, 0.435, nz, 4.9, 0.04, 1.2, [0.96, 0.97, 0.95], mPaint);
+        b.addBox(3.9, 0.435, nz + 5.7, 4.9, 0.04, 1.2, [0.96, 0.97, 0.95], mPaint);
+
+        b.addBox(-8.5, 0.43, end * (halfL - 66), 3.6, 0.04, 22, [0.94, 0.95, 0.92], mPaint);
+        b.addBox( 8.5, 0.43, end * (halfL - 66), 3.6, 0.04, 22, [0.94, 0.95, 0.92], mPaint);
       }
 
       // Dashed centerline stripes along full runway
@@ -981,6 +1001,39 @@ export class WebGL2FlightRenderer {
     this.lighthouseModel = mat4TranslateRotateScale(LIGHTHOUSE_POS, 0, 0, 0);
   }
 
+  _buildLakesideVillage(terrain) {
+    // Recognizable lakeside timber settlement ("Mirror Lake Village") at the base of Pinecrest Ridge
+    // giving immediate visual scale & emotional stakes to stopping the approaching wildfire!
+    const b = new MeshBuilder();
+    const cabinSpots = [
+      [58, -162, 0.2], [82, -178, -0.3], [46, -196, 0.4], [74, -214, 0.1],
+      [104, -195, -0.15], [64, -242, 0.25], [96, -248, -0.2], [44, -275, 0.05],
+    ];
+    const mWood = [0.08, 0.76, 0];
+    const mRoof = [0.12, 0.62, 0];
+    const mWin = [0.0, 0.2, 2.8];
+    for (let i = 0; i < cabinSpots.length; i++) {
+      const [cx, cz] = cabinSpots[i];
+      const cy = Math.max(2.5, terrain.getHeight(cx, cz));
+      const w = 11 + (i % 3) * 3.5;
+      const d = 9 + ((i + 1) % 2) * 3.5;
+      const h = 6.5 + (i % 2) * 2.2;
+      const wallCol = i % 2 === 0 ? [0.76, 0.68, 0.56] : [0.62, 0.42, 0.28];
+      const roofCol = i % 3 === 0 ? [0.68, 0.20, 0.16] : [0.24, 0.28, 0.34];
+      b.addBox(cx, cy + h * 0.5 - 1.2, cz, w, h, d, wallCol, mWood);
+      b.addBox(cx, cy + h - 0.6, cz, w + 2.2, 2.2, d + 2.2, roofCol, mRoof);
+      // Warm glowing cabin windows visible in twilight/golden hour
+      b.addBox(cx, cy + h * 0.55 - 1.0, cz + d * 0.51, w * 0.55, 1.8, 0.3, [1.0, 0.82, 0.42], mWin);
+      b.addBox(cx - w * 0.51, cy + h * 0.55 - 1.0, cz, 0.3, 1.8, d * 0.45, [1.0, 0.82, 0.42], mWin);
+    }
+    // Wooden seaplane timber dock extending into Mirror Caldera Lake + Fire Lookout Tower on ridge spur
+    b.addBox(12, 0.9, -225, 42, 1.2, 8.5, [0.46, 0.32, 0.20], mWood);
+    b.addBox(-8, 3.2, -225, 2.2, 5.2, 2.2, [0.95, 0.32, 0.14], mWood);
+    b.addBox(-8, 6.2, -225, 1.4, 1.4, 1.4, [1.0, 0.82, 0.32], [0, 0.1, 4.0]);
+    this.villageMesh = this.uploadPbrMesh(b.finalize());
+    this.villageModel = mat4Identity();
+  }
+
   _buildGateMesh() {
     // Sleek segmented aviation AR tactical drop/approach corridor hoop
     const b = new MeshBuilder();
@@ -1039,6 +1092,7 @@ export class WebGL2FlightRenderer {
     const proj = mat4Perspective(camera.fovDeg * DEG2RAD, aspect, 0.6, 9500);
     const view = mat4LookAt(camera.eye, camera.target, camera.up);
     const viewProj = mat4Multiply(proj, view);
+    this.lastViewProj = viewProj;
     const invViewProj = mat4Invert(viewProj);
 
     // Build directional shadow matrix focused cleanly around the aircraft
@@ -1176,8 +1230,20 @@ export class WebGL2FlightRenderer {
       this._renderPapiForAirfield(afm.airfield, flight, drawPbr);
     }
 
-    // Coastal Lighthouse
+    // Coastal Lighthouse & Lakeside Timber Village
     drawPbr(this.lighthouseMesh, this.lighthouseModel);
+    drawPbr(this.villageMesh, this.villageModel);
+
+    // In Hangar mode, display a SECOND companion fleet aircraft (CL-740 Cinderhawk) beside the selected plane!
+    if (cameraMode === 'hangar') {
+      const mateId = flight.spec.id === 'cinderhawk' ? 'thundercrest' : 'cinderhawk';
+      const mateMesh = this.airframeMeshes[mateId];
+      if (mateMesh) {
+        const mateModel = mat4TranslateRotateScale([64, 20.48, 558], -0.22, 0.02, 0);
+        drawPbr(mateMesh.body, mateModel);
+        drawPbr(mateMesh.gear, mateModel);
+      }
+    }
 
     // Tactical approach / drop corridor rings
     for (let i = 0; i < mission.gates.length; i++) {

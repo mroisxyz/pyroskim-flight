@@ -240,7 +240,8 @@ export class TerrainSystem {
       const n = this.getNormal(x, z);
       if (n[1] < 0.78) continue;
       const scale = 0.72 + rng() * 0.85;
-      const hueShift = (rng() - 0.5) * 0.14;
+      // Richer autumn-alpine forest: deep emerald pines + sunlit golden-amber mountain larches!
+    const hueShift = (rng() < 0.24) ? (0.45 + rng() * 0.25) : ((rng() - 0.5) * 0.14);
       this.trees.push({ x, y: y - 0.4, z, scale, rot: rng() * Math.PI * 2, hueShift });
     }
   }

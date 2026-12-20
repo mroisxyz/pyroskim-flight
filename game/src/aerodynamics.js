@@ -59,6 +59,7 @@ export class FlightDynamics {
     this.vsiFpm = 0;
     this.headingDeg = normalizeHeadingDeg(this.yaw * RAD2DEG);
     this.gLoad = 1.0;
+    this.slipBall = 0;
     this.controls = { pitch: 0, roll: 0, yaw: 0 };
     this.lastTouchdownFpm = 0;
     this.justTouchedDown = false;
@@ -95,6 +96,7 @@ export class FlightDynamics {
     this.vsiFpm = this.vel[1] * MPS_TO_FPM;
     this.headingDeg = normalizeHeadingDeg(yaw * RAD2DEG);
     this.gLoad = 1.0;
+    this.slipBall = 0;
     this.controls = { pitch: 0, roll: 0, yaw: 0 };
     this.lastTouchdownFpm = 0;
     this.justTouchedDown = false;
@@ -110,9 +112,14 @@ export class FlightDynamics {
     );
   }
 
-  getStallSpeedKnots() {
+  getWaterMassKg() {
+    return this.waterFill * this.spec.maxWaterKg;
+  }
+
+  getStallSpeedKnots(damageSystem = null) {
     const base = lerp(this.spec.stallKnotsEmpty, this.spec.stallKnotsFull, this.waterFill);
-    return base * (1 - this.flaps * 0.14);
+    const pen = damageSystem ? damageSystem.getFlightPenalties().stallPenaltyKt : 0;
+    return (base + pen) * (1 - this.flaps * 0.14);
   }
 
   getBasis() {
@@ -171,11 +178,13 @@ export class FlightDynamics {
     this.controls.roll = lerp(this.controls.roll, input.roll, clamp(dt * 9.5, 0, 1));
     this.controls.yaw = lerp(this.controls.yaw, input.yaw, clamp(dt * 8.0, 0, 1));
 
-    // Rotational dynamics with natural stability and coordinated banking turn
-    const targetPitchRate = this.controls.pitch * this.spec.pitchRate * authority * ballastAgility;
-    const targetRollRate = this.controls.roll * this.spec.rollRate * authority * ballastAgility;
+    // Rotational dynamics with natural stability, coordinated turns & 6-part damage asymmetries
+    const pen = damageSystem ? damageSystem.getFlightPenalties() : { rollPull: 0, stallPenaltyKt: 0, pitchScale: 1, thrustScale: 1 };
+    const targetPitchRate = this.controls.pitch * this.spec.pitchRate * authority * ballastAgility * pen.pitchScale;
+    const targetRollRate = this.controls.roll * this.spec.rollRate * authority * ballastAgility + pen.rollPull;
     const bankTurnYaw = Math.sin(this.roll) * clamp(speed / 58, 0, 1.35) * 0.56;
     const targetYawRate = (this.controls.yaw * this.spec.yawRate * authority) + bankTurnYaw;
+    this.slipBall = clamp(this.controls.yaw * 0.7 - pen.rollPull * 1.4, -1, 1);
 
     // Turbulence buffeting
     const turb = windSample ? (windSample.thermal * 0.03 + (windSample.speed > 12 ? 0.06 : 0.015)) : 0;

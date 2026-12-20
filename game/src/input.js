@@ -15,6 +15,8 @@ export class FlightInput {
       cycleCamera: false,
       resetSortie: false,
       openHangar: false,
+      chooseOption1: false,
+      chooseOption2: false,
     };
 
     window.addEventListener('keydown', (e) => {
@@ -30,6 +32,8 @@ export class FlightInput {
         if (code === 'KeyM') this.mouseYokeEnabled = !this.mouseYokeEnabled;
         if (code === 'KeyR') this.oneShot.resetSortie = true;
         if (code === 'Escape') this.oneShot.openHangar = true;
+        if (code === 'Digit1') this.oneShot.chooseOption1 = true;
+        if (code === 'Digit2') this.oneShot.chooseOption2 = true;
       }
       this.keys.add(code);
     });
@@ -95,6 +99,8 @@ export class FlightInput {
       cycleCamera: this.oneShot.cycleCamera,
       resetSortie: this.oneShot.resetSortie,
       openHangar: this.oneShot.openHangar,
+      chooseOption1: this.oneShot.chooseOption1,
+      chooseOption2: this.oneShot.chooseOption2,
     };
 
     this.oneShot.toggleGear = false;
@@ -102,6 +108,8 @@ export class FlightInput {
     this.oneShot.cycleCamera = false;
     this.oneShot.resetSortie = false;
     this.oneShot.openHangar = false;
+    this.oneShot.chooseOption1 = false;
+    this.oneShot.chooseOption2 = false;
 
     return snap;
   }

@@ -11,36 +11,46 @@
     <canvas id="gl-canvas" width="1280" height="720"></canvas>
     <canvas id="hud-canvas" width="1280" height="720"></canvas>
 
-    <!-- 3D Apron Hangar Briefing Overlay (compact left/right rails; aircraft unobstructed in center) -->
+    <!-- 3D Fleet Apron & Refit Workshop Briefing Overlay (aircraft unobstructed in center) -->
     <section id="hangar-overlay" class="overlay hidden" aria-label="Flight Operations Briefing">
       <aside class="rail rail-left">
         <header class="brand-header">
-          <div class="brand-kicker">ALPINE FIRE &amp; STORM COMMAND</div>
+          <div class="brand-kicker">ALPINE FIRE &amp; STORM · 384 FLIGHTS</div>
           <h1>PYROSKIM</h1>
-          <div class="brand-sub">TACTICAL WATER-BOMBER FLIGHT SIM</div>
+          <div class="brand-sub">EVERY TON YOU SCOOP MAKES HER HEAVIER</div>
         </header>
 
-        <div class="section-label">SELECT AIRFRAME (4 MODELS)</div>
+        <div class="section-label">SELECT AIRFRAME (4 FLEET MODELS)</div>
         <div id="airframe-list" class="airframe-grid"></div>
         <div id="spec-detail" class="spec-box"></div>
+
+        <div class="section-row">
+          <span class="section-label">REFITS (18)</span>
+          <span id="workshop-purse" class="purse-tag">1,480 CR · 4 FITTED</span>
+        </div>
+        <div id="refit-list" class="refit-grid"></div>
 
         <div class="section-label">WEATHER &amp; TIME (4 PRESETS)</div>
         <div id="weather-list" class="weather-grid"></div>
       </aside>
 
       <div class="center-band">
+        <div class="hangar-top-banner">
+          <span>KESTREL FIRE BASE · FLEET APRON &amp; REFIT HANGAR</span>
+          <small>A-92 THUNDERCREST &amp; CL-740 CINDERHAWK READY ON TARMAC</small>
+        </div>
         <div class="apron-caption">
-          <span>KESTREL FIRE BASE · RWY 09/27 APRON</span>
-          <span>W/S PITCH · A/D ROLL · SHIFT/CTRL THR · SPACE DROP · C COCKPIT · G GEAR</span>
+          <span>6-PART AIRFRAME DAMAGE · MID-SORTIE [1]/[2] DECISIONS · LIT 6-PACK &amp; TRUE 3D COCKPIT</span>
+          <span>W/S PITCH · A/D ROLL · SHIFT/CTRL THR · SPACE DROP · 1/2 CALL · C COCKPIT · G GEAR</span>
         </div>
       </div>
 
       <aside class="rail rail-right">
-        <div class="section-label">CAMPAIGN SORTIES (12 MISSIONS)</div>
+        <div class="section-label">THE SORTIE BOOK (24 CAMPAIGN SORTIES)</div>
         <div id="sortie-list" class="sortie-scroll"></div>
         <div id="sortie-detail" class="sortie-detail"></div>
 
-        <div class="section-label">PILOT FLIGHT TELEMETRY</div>
+        <div class="section-label">CAREER TELEMETRY &amp; 30 MEDALS</div>
         <div id="telemetry-summary" class="tele-grid"></div>
 
         <button id="btn-launch" class="launch-cta" type="button">

@@ -1,9 +1,20 @@
-// Crisp 2D Canvas aviation HUD overlay for PYROSKIM:
-// High-legibility ALT / SPD / HDG tapes, pitch ladder & flight-path vector, glowing mini-horizon,
-// water ballast & fuel gauges, tactical fire/runway radar, PAPI callout, and ATC radio strip.
+// PYROSKIM v2 Aviation HUD & Full-Width Backlit Flight Deck Console:
+// High-contrast ALT / SPD / HDG callouts, live mid-sortie [1]/[2] tactical decisions,
+// dynamic water ballast & stall shift readout, 6-part airframe schematic, projected 3D landmark
+// callouts, and tactile backlit 7-gauge bottom flight deck console + throttle/flap levers.
 
-import { clamp, DEG2RAD, normalizeHeadingDeg, RAD2DEG } from './math.js';
+import { clamp, normalizeHeadingDeg, RAD2DEG } from './math.js';
 import { AIRFIELDS, LAKE_ZONE } from './terrain.js';
+import {
+  drawAirframeSchematic,
+  drawAirspeedGauge,
+  drawAltimeterGauge,
+  drawAttitudeGauge,
+  drawHeadingGyroGauge,
+  drawRpmFuelGauge,
+  drawTurnCoordinatorGauge,
+  drawVsiGauge,
+} from './instruments.js';
 
 export class FlightHud {
   constructor(canvas) {
@@ -22,7 +33,28 @@ export class FlightHud {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
-  render(flight, mission, damage, windSample, weatherSystem, cameraMode) {
+  _projectWorldToScreen(worldPos, viewProj, w, h) {
+    if (!viewProj) return null;
+    const x = worldPos[0], y = worldPos[1], z = worldPos[2];
+    const cx = viewProj[0] * x + viewProj[4] * y + viewProj[8] * z + viewProj[12];
+    const cy = viewProj[1] * x + viewProj[5] * y + viewProj[9] * z + viewProj[13];
+    const cw = viewProj[3] * x + viewProj[7] * y + viewProj[11] * z + viewProj[15];
+    if (cw <= 1.0) return null;
+    const sx = (cx / cw * 0.5 + 0.5) * w;
+    const sy = (0.5 - cy / cw * 0.5) * h;
+    if (sx < 290 || sx > w - 275 || sy < 74 || sy > h - 155) return null;
+    return [sx, sy];
+  }
+
+  _drawCard(ctx, x, y, w, h, borderCol = 'rgba(92, 188, 228, 0.55)', bg = 'rgba(8, 15, 24, 0.82)') {
+    ctx.fillStyle = bg;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x, y, w, h);
+  }
+
+  render(flight, mission, damage, windSample, weatherSystem, cameraMode, extras = {}) {
     const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
@@ -31,383 +63,308 @@ export class FlightHud {
     if (cameraMode === 'hangar') return;
 
     const isCockpit = cameraMode === 'cockpit';
-    const hudGreen = '#4ff7b8';
-    const hudCyan = '#4be3ff';
+    const isNight = weatherSystem.preset.nightFactor > 0.6;
+    const decisions = extras.decisions || null;
+    const workshop = extras.workshop || null;
+    const viewProj = extras.viewProj || null;
+
+    const hudGreen = '#4ef7b4';
+    const hudCyan = '#4ee2ff';
     const hudAmber = '#ffb838';
-    const hudRed = '#ff4b4b';
+    const hudRed = '#ff5147';
+    const stallKt = flight.getStallSpeedKnots(damage);
 
     ctx.save();
     ctx.textBaseline = 'middle';
 
     // =========================================================================
-    // 1. TOP-CENTER HEADING COMPASS TAPE (HDG)
+    // 1. TOP BRAND / HOOK HEADER + COMPASS HEADING TAPE
     // =========================================================================
-    const hdgW = 340;
+    ctx.fillStyle = 'rgba(7, 13, 21, 0.84)';
+    ctx.fillRect(0, 0, w, 34);
+    ctx.strokeStyle = 'rgba(255, 168, 66, 0.42)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, 34); ctx.lineTo(w, 34); ctx.stroke();
+
+    ctx.fillStyle = '#ffb247';
+    ctx.font = 'bold 14px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('PYROSKIM', 16, 17);
+    ctx.fillStyle = '#d5eaf8';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('EVERY TON YOU SCOOP MAKES HER HEAVIER · DROP LIGHTENS STALL', 102, 17);
+
+    // Center Compass Tape overlapping top bar cleanly
+    const hdgW = 280;
     const hdgX = (w - hdgW) * 0.5;
-    const hdgY = 18;
-    ctx.fillStyle = 'rgba(7, 15, 24, 0.62)';
-    ctx.fillRect(hdgX, hdgY, hdgW, 34);
-    ctx.strokeStyle = 'rgba(75, 227, 255, 0.55)';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(hdgX, hdgY, hdgW, 34);
-
+    this._drawCard(ctx, hdgX, 4, hdgW, 28, 'rgba(78, 226, 255, 0.65)', 'rgba(6, 14, 22, 0.94)');
     const hdg = flight.headingDeg;
-    const pxPerDeg = 3.2;
+    const pxPerDeg = 2.8;
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(hdgX + 2, hdgY, hdgW - 4, 34);
-    ctx.clip();
-
-    const startDeg = Math.floor((hdg - 55) / 5) * 5;
-    for (let d = startDeg; d <= hdg + 55; d += 5) {
+    ctx.beginPath(); ctx.rect(hdgX + 2, 4, hdgW - 4, 28); ctx.clip();
+    const startDeg = Math.floor((hdg - 48) / 5) * 5;
+    for (let d = startDeg; d <= hdg + 48; d += 5) {
       const dx = w * 0.5 + (d - hdg) * pxPerDeg;
       const major = d % 15 === 0;
       const normD = normalizeHeadingDeg(d);
-      ctx.strokeStyle = major ? hudGreen : 'rgba(79, 247, 184, 0.45)';
-      ctx.lineWidth = major ? 1.8 : 1.0;
-      ctx.beginPath();
-      ctx.moveTo(dx, hdgY + 34);
-      ctx.lineTo(dx, hdgY + (major ? 22 : 27));
-      ctx.stroke();
-
+      ctx.strokeStyle = major ? hudGreen : 'rgba(78, 247, 180, 0.4)';
+      ctx.lineWidth = major ? 1.6 : 1.0;
+      ctx.beginPath(); ctx.moveTo(dx, 32); ctx.lineTo(dx, major ? 22 : 26); ctx.stroke();
       if (major) {
         let lbl = String(Math.round(normD)).padStart(3, '0');
         if (normD === 0) lbl = 'N';
         else if (normD === 90) lbl = 'E';
         else if (normD === 180) lbl = 'S';
         else if (normD === 270) lbl = 'W';
-        ctx.fillStyle = (lbl.length === 1) ? hudAmber : '#d8f6ff';
-        ctx.font = 'bold 12px monospace';
+        ctx.fillStyle = lbl.length === 1 ? hudAmber : '#d6f4ff';
+        ctx.font = 'bold 11px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(lbl, dx, hdgY + 12);
-      }
-    }
-
-    // Active objective bearing marker on heading tape
-    const obj = mission.getActiveObjective(flight);
-    if (obj) {
-      const toObjDeg = normalizeHeadingDeg(Math.atan2(obj.pos[0] - flight.pos[0], -(obj.pos[2] - flight.pos[2])) * RAD2DEG);
-      let diff = ((toObjDeg - hdg + 540) % 360) - 180;
-      const bx = clamp(w * 0.5 + diff * pxPerDeg, hdgX + 10, hdgX + hdgW - 10);
-      ctx.fillStyle = obj.kind === 'fire' ? '#ff6933' : hudAmber;
-      ctx.beginPath();
-      ctx.moveTo(bx, hdgY + 32);
-      ctx.lineTo(bx - 6, hdgY + 23);
-      ctx.lineTo(bx + 6, hdgY + 23);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // Center HDG numeric readout pill
-    ctx.fillStyle = '#071420';
-    ctx.fillRect(w * 0.5 - 42, hdgY + 34, 84, 24);
-    ctx.strokeStyle = hudGreen;
-    ctx.lineWidth = 1.8;
-    ctx.strokeRect(w * 0.5 - 42, hdgY + 34, 84, 24);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 14px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(`HDG ${String(Math.round(hdg)).padStart(3, '0')}°`, w * 0.5, hdgY + 46);
-
-    // =========================================================================
-    // 2. CENTER PITCH LADDER & FLIGHT PATH VECTOR (Glass HUD)
-    // =========================================================================
-    const cx = w * 0.5;
-    const cy = isCockpit ? h * 0.34 : h * 0.48;
-    if (!isCockpit) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(-flight.roll);
-      const pitchPxPerDeg = 5.4;
-      const pitchDeg = flight.pitch * RAD2DEG;
-
-      for (let p = -20; p <= 20; p += 10) {
-        const y = (pitchDeg - p) * pitchPxPerDeg;
-        if (Math.abs(y) > 125) continue;
-        ctx.strokeStyle = p === 0 ? 'rgba(79, 247, 184, 0.72)' : 'rgba(79, 247, 184, 0.44)';
-        ctx.lineWidth = p === 0 ? 1.8 : 1.3;
-        if (p < 0) ctx.setLineDash([6, 4]);
-        else ctx.setLineDash([]);
-        const half = p === 0 ? 74 : 46;
-        ctx.beginPath();
-        ctx.moveTo(-half, y); ctx.lineTo(-18, y);
-        ctx.moveTo(18, y); ctx.lineTo(half, y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        if (p !== 0) {
-          ctx.fillStyle = 'rgba(79, 247, 184, 0.78)';
-          ctx.font = 'bold 11px monospace';
-          ctx.textAlign = 'right';
-          ctx.fillText(`${p > 0 ? '+' : ''}${p}`, -half - 6, y);
-          ctx.textAlign = 'left';
-          ctx.fillText(`${p > 0 ? '+' : ''}${p}`, half + 6, y);
-        }
-      }
-      ctx.restore();
-    }
-
-    // Center Flight Path Velocity Vector reticle (crisp, non-obstructive)
-    ctx.strokeStyle = hudGreen;
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-    ctx.moveTo(cx - 20, cy); ctx.lineTo(cx - 7, cy);
-    ctx.moveTo(cx + 7, cy); ctx.lineTo(cx + 20, cy);
-    ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy - 15);
-    ctx.stroke();
-
-    // =========================================================================
-    // 3. LEFT AIRSPEED TAPE (SPD) & RIGHT ALTITUDE TAPE (ALT)
-    // =========================================================================
-    const tapeH = isCockpit ? 176 : 228;
-    const tapeY = isCockpit ? 88 : (h - tapeH) * 0.47;
-    const spdX = 34;
-    const altX = w - 122;
-
-    // Airspeed Tape
-    ctx.fillStyle = 'rgba(7, 15, 24, 0.60)';
-    ctx.fillRect(spdX, tapeY, 84, tapeH);
-    ctx.strokeStyle = 'rgba(79, 247, 184, 0.55)';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(spdX, tapeY, 84, tapeH);
-
-    const kts = flight.airspeedKnots;
-    const stallKts = flight.getStallSpeedKnots();
-    ctx.save();
-    ctx.beginPath(); ctx.rect(spdX, tapeY + 2, 84, tapeH - 4); ctx.clip();
-    const spdMidY = tapeY + tapeH * 0.5;
-    const pxPerKt = 2.6;
-    const startK = Math.floor((kts - 45) / 10) * 10;
-    for (let k = Math.max(0, startK); k <= kts + 45; k += 10) {
-      const y = spdMidY - (k - kts) * pxPerKt;
-      ctx.strokeStyle = k <= stallKts ? hudRed : hudGreen;
-      ctx.lineWidth = k % 20 === 0 ? 1.8 : 1.0;
-      ctx.beginPath(); ctx.moveTo(spdX + 68, y); ctx.lineTo(spdX + 82, y); ctx.stroke();
-      if (k % 20 === 0) {
-        ctx.fillStyle = k <= stallKts ? hudRed : '#d6f7ff';
-        ctx.font = 'bold 12px monospace';
-        ctx.textAlign = 'right';
-        ctx.fillText(`${k}`, spdX + 62, y);
+        ctx.fillText(lbl, dx, 13);
       }
     }
     ctx.restore();
 
-    // Crisp SPD Callout Box
-    ctx.fillStyle = '#071420';
-    ctx.fillRect(spdX - 4, spdMidY - 17, 94, 34);
-    ctx.strokeStyle = flight.stalling ? hudRed : hudGreen;
-    ctx.lineWidth = 2.0;
-    ctx.strokeRect(spdX - 4, spdMidY - 17, 94, 34);
-    ctx.fillStyle = '#7de6ff';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('SPD', spdX + 3, spdMidY - 7);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 17px monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${Math.round(kts)} KT`, spdX + 84, spdMidY + 5);
-
-    // Throttle mini-readout under SPD tape
-    ctx.fillStyle = 'rgba(7, 15, 24, 0.72)';
-    ctx.fillRect(spdX, tapeY + tapeH + 6, 84, 24);
-    ctx.fillStyle = hudAmber;
-    ctx.font = 'bold 12px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(`THR ${Math.round(flight.throttle * 100)}%`, spdX + 42, tapeY + tapeH + 18);
-
-    // Altitude Tape
-    ctx.fillStyle = 'rgba(7, 15, 24, 0.60)';
-    ctx.fillRect(altX, tapeY, 88, tapeH);
-    ctx.strokeStyle = 'rgba(79, 247, 184, 0.55)';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(altX, tapeY, 88, tapeH);
-
-    const altFt = flight.altitudeFeet;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(altX, tapeY + 2, 88, tapeH - 4); ctx.clip();
-    const altMidY = tapeY + tapeH * 0.5;
-    const pxPerFt = 0.34;
-    const startFt = Math.floor((altFt - 320) / 50) * 50;
-    for (let f = Math.max(0, startFt); f <= altFt + 320; f += 50) {
-      const y = altMidY - (f - altFt) * pxPerFt;
-      ctx.strokeStyle = hudGreen;
-      ctx.lineWidth = f % 100 === 0 ? 1.8 : 1.0;
-      ctx.beginPath(); ctx.moveTo(altX + 2, y); ctx.lineTo(altX + 16, y); ctx.stroke();
-      if (f % 100 === 0) {
-        ctx.fillStyle = '#d6f7ff';
-        ctx.font = 'bold 12px monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(`${f}`, altX + 22, y);
-      }
-    }
-    ctx.restore();
-
-    // Crisp ALT Callout Box
-    ctx.fillStyle = '#071420';
-    ctx.fillRect(altX - 6, altMidY - 17, 98, 34);
-    ctx.strokeStyle = hudGreen;
-    ctx.lineWidth = 2.0;
-    ctx.strokeRect(altX - 6, altMidY - 17, 98, 34);
-    ctx.fillStyle = '#7de6ff';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('ALT', altX + 1, altMidY - 7);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 17px monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${Math.round(altFt)} FT`, altX + 86, altMidY + 5);
-
-    // Vertical Speed (VSI) under ALT tape
-    ctx.fillStyle = 'rgba(7, 15, 24, 0.72)';
-    ctx.fillRect(altX, tapeY + tapeH + 6, 88, 24);
-    ctx.fillStyle = flight.vsiFpm < -500 ? hudRed : hudCyan;
-    ctx.font = 'bold 12px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${flight.vsiFpm >= 0 ? '+' : ''}${Math.round(flight.vsiFpm)} FPM`, altX + 44, tapeY + tapeH + 18);
-
-    // =========================================================================
-    // 4. TOP-LEFT MISSION BRIEFING & CONTAINMENT PILL + TOP-RIGHT SCORE/AIRCRAFT
-    // =========================================================================
-    ctx.fillStyle = 'rgba(7, 15, 24, 0.74)';
-    ctx.fillRect(22, 18, 304, 58);
-    ctx.strokeStyle = 'rgba(255, 134, 56, 0.65)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(22, 18, 304, 58);
-
-    ctx.fillStyle = '#ff9842';
-    ctx.font = 'bold 12px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(`SORTIE ${mission.sortie.number} · ${mission.sortie.name.toUpperCase()}`, 34, 34);
-
+    // Center HDG crisp readout badge
+    this._drawCard(ctx, w * 0.5 - 40, 32, 80, 22, hudGreen, '#071420');
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 13px monospace';
-    ctx.fillText(obj ? obj.label : 'RTB KESTREL BASE', 34, 56);
+    ctx.textAlign = 'center';
+    ctx.fillText(`HDG ${String(Math.round(hdg)).padStart(3, '0')}°`, w * 0.5, 43);
 
-    // Top-right airframe, weather & score pill
-    ctx.fillStyle = 'rgba(7, 15, 24, 0.74)';
-    ctx.fillRect(w - 306, 18, 284, 58);
-    ctx.strokeStyle = 'rgba(75, 227, 255, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(w - 306, 18, 284, 58);
-
-    ctx.fillStyle = hudCyan;
-    ctx.font = 'bold 12px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(`${flight.spec.code} ${flight.spec.name.toUpperCase()} · ${weatherSystem.preset.shortName}`, w - 294, 34);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 15px monospace';
-    ctx.fillText(`SCORE ${mission.score}`, w - 294, 56);
+    // Top-right airmanship & score
     ctx.textAlign = 'right';
-    ctx.fillStyle = hudAmber;
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText(`CAM: ${cameraMode.toUpperCase()} [C]`, w - 34, 56);
+    ctx.fillStyle = '#53f2ba';
+    ctx.font = 'bold 11px monospace';
+    const airLabel = workshop ? workshop.getAirmanshipLabel() : 'ON THE NUMBERS ×3';
+    ctx.fillText(`${airLabel}  ·  SORTIE ${mission.sortie.number}/24  ·  SCORE ${mission.score}`, w - 16, 17);
 
     // =========================================================================
-    // 5. BOTTOM-LEFT ILLUMINATED INSTRUMENTS, WATER BALLAST & FUEL CLUSTER
-    //    (In cockpit view, the physical 3D cockpit already displays these!)
+    // 2. IN-WORLD PROJECTED LANDMARK TAGS (Chase & Storm views)
     // =========================================================================
-    if (!isCockpit) {
-      const panelX = 22;
-      const panelY = h - 142;
-      const panelW = 356;
-      const panelH = 120;
-      ctx.fillStyle = 'rgba(7, 15, 24, 0.78)';
-      ctx.fillRect(panelX, panelY, panelW, panelH);
-      ctx.strokeStyle = 'rgba(79, 247, 184, 0.45)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(panelX, panelY, panelW, panelH);
-
-      // Lit Mini Artificial Horizon Instrument Sphere
-      const hx = panelX + 58;
-      const hy = panelY + 60;
-      const hr = 44;
-      ctx.save();
-      ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.clip();
-      ctx.translate(hx, hy);
-      ctx.rotate(-flight.roll);
-      const ps = clamp(flight.pitch / (32 * DEG2RAD), -1, 1) * hr;
-      ctx.fillStyle = '#156ec0';
-      ctx.fillRect(-hr * 2, -hr * 2 + ps, hr * 4, hr * 2);
-      ctx.fillStyle = '#6c3e1c';
-      ctx.fillRect(-hr * 2, ps, hr * 4, hr * 2);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-hr, ps); ctx.lineTo(hr, ps); ctx.stroke();
-      ctx.restore();
-      ctx.strokeStyle = '#63a9cc';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#ff9830';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(hx - 18, hy); ctx.lineTo(hx - 5, hy);
-      ctx.moveTo(hx + 5, hy); ctx.lineTo(hx + 18, hy);
-      ctx.stroke();
-
-      // Bars for WATER TANK, FUEL, HULL + status badges
-      const bx = panelX + 116;
-      const bw = 222;
-      const drawMeter = (y, label, frac, col, rightTxt) => {
-        ctx.fillStyle = '#a8cadf';
-        ctx.font = 'bold 11px monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(label, bx, y);
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(rightTxt, bx + bw, y);
-        ctx.fillStyle = 'rgba(20, 34, 48, 0.9)';
-        ctx.fillRect(bx, y + 7, bw, 11);
+    if (!isCockpit && viewProj) {
+      const drawWorldTag = (pos, title, sub, col) => {
+        const pt = this._projectWorldToScreen(pos, viewProj, w, h);
+        if (!pt) return;
+        const [sx, sy] = pt;
+        const tw = Math.max(title.length * 7.2, sub.length * 6.5) + 18;
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 14, 22, 0.80)';
+        ctx.fillRect(sx - tw * 0.5, sy - 34, tw, 30);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(sx - tw * 0.5, sy - 34, tw, 30);
+        ctx.beginPath(); ctx.moveTo(sx, sy - 4); ctx.lineTo(sx, sy + 10); ctx.stroke();
         ctx.fillStyle = col;
-        ctx.fillRect(bx + 1, y + 8, Math.max(0, (bw - 2) * clamp(frac, 0, 1)), 9);
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, sx, sy - 24);
+        ctx.fillStyle = '#e8f5ff';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText(sub, sx, sy - 11);
+        ctx.restore();
       };
 
-      const waterStatus = flight.dropping
-        ? `${Math.round(flight.waterFill * 100)}% DROPPING`
-        : flight.scooping
-          ? `${Math.round(flight.waterFill * 100)}% SCOOPING`
-          : `${Math.round(flight.waterFill * 100)}% (${Math.round(flight.waterFill * flight.spec.maxWaterKg)} KG)`;
-      drawMeter(panelY + 20, 'WATER TANK', flight.waterFill, flight.dropping ? '#ff5938' : '#26c8ff', waterStatus);
-      drawMeter(panelY + 50, 'FUEL', flight.fuelFill, flight.fuelFill < 0.2 ? hudRed : '#2ed573', `${Math.round(flight.fuelFill * 100)}%`);
-      drawMeter(panelY + 80, 'HULL / TEMP', damage.hull, damage.thermalWarning ? '#ff5938' : '#52ebaa', `${Math.round(damage.hull * 100)}% · ${Math.round(320 + damage.engineTemp * 540)}°C`);
+      if (mission.fires.length > 0 && mission.fires[0].intensity > 0.1) {
+        const f0 = mission.fires[0];
+        const distM = Math.round(Math.hypot(f0.x - flight.pos[0], f0.z - flight.pos[2]));
+        drawWorldTag([f0.x, f0.y + 42, f0.z], `PINECREST BLAZE · ${distM} M`, `${mission.containmentPct}% HELD · DROP NOW`, '#ff8838');
+      }
+      const af = mission.targetAirfield;
+      if (af) {
+        const distKm = (Math.hypot(af.x - flight.pos[0], af.z - flight.pos[2]) / 1000).toFixed(1);
+        drawWorldTag([af.x, af.elevation + 24, af.z], `${af.code} · ${distKm} KM`, 'PAPI 2W/2R · LIT', '#4ef7b4');
+      }
+      if (mission.fires.length > 0) {
+        drawWorldTag([LAKE_ZONE.cx + 105, 8, LAKE_ZONE.cz + 105], 'MIRROR LAKE', 'SCOOP ZONE · 6.2T', '#46d8ff');
+      }
+    }
 
-      // Compact system pills along bottom
-      const pills = [
-        [flight.gearDown ? 'GEAR DN' : 'GEAR UP', flight.gearDown ? hudGreen : '#6e8499'],
-        [flight.flaps > 0.5 ? 'FLAPS' : 'CLEAN', flight.flaps > 0.5 ? hudAmber : '#6e8499'],
-        [`WIND ${Math.round((windSample ? windSample.speed : 0) * 1.94)} KT`, hudCyan],
-      ];
-      let px = bx;
-      for (const [txt, col] of pills) {
-        ctx.fillStyle = 'rgba(14, 26, 38, 0.9)';
-        ctx.fillRect(px, panelY + 98, 70, 17);
-        ctx.fillStyle = col;
-        ctx.font = 'bold 10px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(txt, px + 35, panelY + 107);
-        px += 76;
+    // =========================================================================
+    // 3. LEFT COLUMN: HUGE SPEED CARD + SORTIE CHECKLIST + TACTICAL [1]/[2] DECISION
+    // =========================================================================
+    // Big Speed Card
+    this._drawCard(ctx, 16, 44, 152, 68, flight.stalling ? hudRed : hudGreen, 'rgba(8, 16, 26, 0.86)');
+    ctx.fillStyle = '#7ecae6';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('AIRSPEED', 26, 56);
+    ctx.fillStyle = flight.stalling ? hudRed : '#4ef7b4';
+    ctx.textAlign = 'right';
+    ctx.fillText(flight.stalling ? 'STALL!' : 'IN BAND', 158, 56);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 34px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`${Math.round(flight.airspeedKnots)}`, 24, 82);
+    ctx.fillStyle = '#9ac6df';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('KT', 96, 87);
+
+    const cleanEmptyStall = flight.spec.stallKnotsEmpty * (1 - flight.flaps * 0.14);
+    const stallDelta = Math.max(0, Math.round(stallKt - cleanEmptyStall));
+    ctx.fillStyle = stallDelta > 6 ? hudAmber : '#8ab8d0';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(`STALL ${Math.round(stallKt)} KT (+${stallDelta} BALLAST)`, 24, 103);
+
+    if (!isCockpit) {
+      // Sortie Objective Checklist Card
+      this._drawCard(ctx, 16, 120, 240, 78, 'rgba(255, 148, 58, 0.65)', 'rgba(8, 16, 26, 0.84)');
+      ctx.fillStyle = '#ff9d42';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`SORTIE ${mission.sortie.number} · ${mission.sortie.name.toUpperCase()}`, 25, 134);
+
+      const isStormRescue = mission.sortie.type === 'STORM RESCUE';
+      const checks = (!isStormRescue && mission.fires.length > 0)
+        ? [
+            [true, 'Scoop Mirror Caldera Lake (6.2 T)'],
+            [mission.containmentPct >= 85, `Contain Ridge Fire (${mission.containmentPct}% / 85%)`],
+            [false, `Land ${mission.targetAirfield.code} · PAPI Graded`],
+          ]
+        : [
+            [true, isStormRescue ? 'Hold 26 KT Crosswind Corridor' : `Pass Gates (${mission.gatesCleared}/${mission.gates.length})`],
+            [flight.gearDown, 'Gear Down & Full Flaps Set'],
+            [false, `Land ${mission.targetAirfield.code} < 250 FPM`],
+          ];
+      ctx.font = 'bold 10.5px monospace';
+      for (let i = 0; i < checks.length; i++) {
+        const [done, txt] = checks[i];
+        ctx.fillStyle = done ? '#4ef7b4' : '#dceef8';
+        ctx.fillText(`${done ? '☑' : '☐'} ${txt}`, 25, 154 + i * 16);
       }
 
-      // =======================================================================
-      // 6. BOTTOM-RIGHT TACTICAL MINI-RADAR + ATC RADIO TICKER
-      // =======================================================================
-      const radSize = 120;
-      const radX = w - radSize - 22;
-      const radY = h - radSize - 22;
-      ctx.fillStyle = 'rgba(6, 16, 24, 0.80)';
-      ctx.fillRect(radX, radY, radSize, radSize);
-      ctx.strokeStyle = 'rgba(75, 227, 255, 0.55)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(radX, radY, radSize, radSize);
+      // LIVE MID-SORTIE TACTICAL DECISION CARD ([1] vs [2])!
+      if (decisions && decisions.active) {
+        const dec = decisions.active;
+        const dy = 208;
+        this._drawCard(ctx, 16, dy, 240, 148, '#ff9d3b', 'rgba(11, 17, 26, 0.92)');
+        ctx.fillStyle = 'rgba(255, 132, 42, 0.25)';
+        ctx.fillRect(17, dy + 1, 238, 24);
+        ctx.fillStyle = '#ffb547';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`YOUR CALL · ${dec.header}`, 24, dy + 13);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`${Math.max(1, Math.ceil(dec.timer))}s`, 248, dy + 13);
 
-      const rcx = radX + radSize * 0.5;
-      const rcy = radY + radSize * 0.5;
+        ctx.fillStyle = '#cfe5f4';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(dec.context, 24, dy + 37);
+
+        const drawOpt = (oy, num, opt) => {
+          ctx.fillStyle = 'rgba(20, 34, 50, 0.88)';
+          ctx.fillRect(24, oy, 224, 44);
+          ctx.strokeStyle = opt.color;
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(24, oy, 224, 44);
+          ctx.fillStyle = opt.color;
+          ctx.fillRect(29, oy + 7, 20, 20);
+          ctx.fillStyle = '#071018';
+          ctx.font = 'bold 13px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(num, 39, oy + 17);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(opt.title, 56, oy + 15);
+          ctx.fillStyle = '#a8cce0';
+          ctx.font = '10px monospace';
+          ctx.fillText(opt.detail, 56, oy + 32);
+        };
+
+        drawOpt(dy + 48, '1', dec.option1);
+        drawOpt(dy + 98, '2', dec.option2);
+      }
+    }
+
+    // =========================================================================
+    // 4. RIGHT COLUMN: HUGE ALTITUDE CARD + BALLAST WEIGHT SHIFT + 6-PART AIRFRAME + RADAR
+    // =========================================================================
+    this._drawCard(ctx, w - 168, 44, 152, 68, hudGreen, 'rgba(8, 16, 26, 0.86)');
+    ctx.fillStyle = '#7ecae6';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('ALTITUDE', w - 158, 56);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = flight.vsiFpm < -500 ? hudRed : hudCyan;
+    ctx.fillText(`${flight.vsiFpm >= 0 ? '+' : ''}${Math.round(flight.vsiFpm)} FPM`, w - 26, 56);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 34px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`${Math.round(flight.altitudeFeet)}`, w - 160, 82);
+    ctx.fillStyle = '#9ac6df';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('FT', w - 62, 87);
+
+    ctx.fillStyle = '#8ab8d0';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(`AGL ${Math.round(flight.aglMeters * 3.28)} FT · ${flight.gearDown ? 'GEAR DN' : 'GEAR UP'}`, w - 160, 103);
+
+    if (!isCockpit) {
+      // Dynamic Water Ballast Weight & Stall Shift Card
+      const bw = 224;
+      const bx = w - bw - 16;
+      this._drawCard(ctx, bx, 120, bw, 76, flight.dropping ? '#ff5938' : '#35ccff', 'rgba(8, 16, 26, 0.86)');
+      ctx.fillStyle = flight.dropping ? '#ff7c52' : '#4be3ff';
+      ctx.font = 'bold 10.5px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(flight.dropping ? 'BALLAST · DROPPING RETARDANT' : 'WATER BALLAST · MASS & STALL', bx + 10, 133);
+
+      const waterKg = Math.round(flight.getWaterMassKg());
+      const grossT = (flight.getTotalMassKg() / 1000).toFixed(1);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(`${waterKg.toLocaleString('en-US')} KG`, bx + 10, 152);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(`GROSS ${grossT} T`, bx + bw - 10, 152);
+
+      // Tank fill bar
+      ctx.fillStyle = '#132232';
+      ctx.fillRect(bx + 10, 162, bw - 20, 11);
+      ctx.fillStyle = flight.dropping ? '#ff5233' : '#29c8ff';
+      ctx.fillRect(bx + 11, 163, Math.max(0, (bw - 22) * flight.waterFill), 9);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#9fd4eb';
+      ctx.font = 'bold 9.5px monospace';
+      ctx.fillText(`DROP LIGHTENS -> STALL ${Math.round(stallKt)} → ${Math.round(cleanEmptyStall)} KT`, bx + 10, 185);
+
+      // 6-Part Per-Component Airframe Damage Schematic Card
+      this._drawCard(ctx, bx, 204, bw, 122, damage.hull < 0.9 ? '#ff9638' : 'rgba(78, 247, 180, 0.55)', 'rgba(8, 16, 26, 0.86)');
+      ctx.fillStyle = '#ffb547';
+      ctx.font = 'bold 10.5px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('AIRFRAME · 6-PART STATUS', bx + 10, 217);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = damage.hull < 0.85 ? '#ff9638' : '#4ef7b4';
+      ctx.fillText(`${Math.round(damage.hull * 100)}%`, bx + bw - 10, 217);
+
+      drawAirframeSchematic(ctx, bx + 4, 226, bw - 8, 72, damage.parts);
+
+      ctx.fillStyle = damage.hull < 0.92 ? '#ff8b42' : '#7ae8bc';
+      ctx.font = 'bold 9.5px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(damage.activeFaultNote.slice(0, 33), bx + bw * 0.5, 315);
+
+      // Tactical Valley Mini-Map Radar Card
+      const rSize = 102;
+      const rx = w - rSize - 16;
+      const ry = 334;
+      this._drawCard(ctx, rx, ry, rSize, rSize, 'rgba(75, 227, 255, 0.55)', 'rgba(6, 16, 24, 0.86)');
+      const rcx = rx + rSize * 0.5;
+      const rcy = ry + rSize * 0.5;
       ctx.strokeStyle = 'rgba(75, 227, 255, 0.22)';
       ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(rcx, rcy, 24, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(rcx, rcy, 48, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(rcx, rcy, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(rcx, rcy, 44, 0, Math.PI * 2); ctx.stroke();
 
-      const scale = 0.044;
+      const scale = 0.042;
       const mapPt = (wx, wz) => {
         const dx = wx - flight.pos[0];
         const dz = wz - flight.pos[2];
@@ -417,74 +374,190 @@ export class FlightHud {
       };
 
       ctx.save();
-      ctx.beginPath(); ctx.rect(radX + 2, radY + 2, radSize - 4, radSize - 4); ctx.clip();
+      ctx.beginPath(); ctx.rect(rx + 2, ry + 2, rSize - 4, rSize - 4); ctx.clip();
       const [lx, ly] = mapPt(LAKE_ZONE.cx, LAKE_ZONE.cz);
-      ctx.fillStyle = 'rgba(38, 185, 245, 0.35)';
-      ctx.beginPath(); ctx.ellipse(lx, ly, 13, 21, -flight.yaw, 0, Math.PI * 2); ctx.fill();
-
+      ctx.fillStyle = 'rgba(38, 185, 245, 0.38)';
+      ctx.beginPath(); ctx.ellipse(lx, ly, 12, 20, -flight.yaw, 0, Math.PI * 2); ctx.fill();
       for (const af of AIRFIELDS) {
         const [ax, ay] = mapPt(af.x, af.z);
         ctx.save();
         ctx.translate(ax, ay);
         ctx.rotate(af.headingRad - flight.yaw);
         ctx.fillStyle = '#48f59a';
-        ctx.fillRect(-2, -11, 4, 22);
+        ctx.fillRect(-2, -10, 4, 20);
         ctx.restore();
       }
       for (const f of mission.fires) {
         if (f.intensity <= 0.04) continue;
         const [fx, fy] = mapPt(f.x, f.z);
-        ctx.fillStyle = 'rgba(255, 110, 35, 0.85)';
-        ctx.beginPath(); ctx.arc(fx, fy, 6, 0, Math.PI * 2); ctx.fill();
-      }
-      for (const g of mission.gates) {
-        if (g.cleared) continue;
-        const [gx, gy] = mapPt(g.x, g.z);
-        ctx.strokeStyle = hudAmber;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(gx, gy, 4.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 110, 35, 0.90)';
+        ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
-
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(rcx, rcy - 6); ctx.lineTo(rcx - 5, rcy + 5); ctx.lineTo(rcx + 5, rcy + 5);
+      ctx.moveTo(rcx, rcy - 6); ctx.lineTo(rcx - 4.5, rcy + 4.5); ctx.lineTo(rcx + 4.5, rcy + 4.5);
       ctx.closePath();
       ctx.fill();
-
-      // ATC Radio Ticker Bar neatly nestled between bottom-left instruments and bottom-right radar
-      const radioX = panelX + panelW + 14;
-      const radioW = radX - radioX - 14;
-      if (radioW > 220) {
-        ctx.fillStyle = 'rgba(7, 15, 24, 0.72)';
-        ctx.fillRect(radioX, h - 46, radioW, 24);
-        ctx.strokeStyle = 'rgba(255, 184, 56, 0.45)';
-        ctx.lineWidth = 1.2;
-        ctx.strokeRect(radioX, h - 46, radioW, 24);
-        ctx.fillStyle = '#ffe5ad';
-        ctx.font = 'bold 11px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(mission.radioLog.slice(0, 62), radioX + radioW * 0.5, h - 34);
-      }
     }
 
-    // Center-top caution banner ONLY when actively warning (Stall / Thermal / Scoop)
-    if (flight.stalling || damage.thermalWarning || flight.scooping) {
-      const msg = flight.stalling
-        ? 'STALL WARNING · NOSE DOWN / ADD THROTTLE'
-        : damage.thermalWarning
-          ? 'THERMAL CAUTION · PULL UP FROM FIRE CORE'
-          : `LAKE SCOOPING ACTIVE · ${Math.round(flight.waterFill * 100)}%`;
-      const col = flight.scooping ? hudCyan : hudRed;
-      ctx.fillStyle = 'rgba(12, 18, 28, 0.84)';
-      ctx.fillRect(cx - 180, 84, 360, 26);
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(cx - 180, 84, 360, 26);
-      ctx.fillStyle = col;
-      ctx.font = 'bold 13px monospace';
+    // Center Flight Path Reticle
+    const cx = w * 0.5;
+    const cy = isCockpit ? h * 0.34 : h * 0.44;
+    ctx.strokeStyle = hudGreen;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+    ctx.moveTo(cx - 18, cy); ctx.lineTo(cx - 6.5, cy);
+    ctx.moveTo(cx + 6.5, cy); ctx.lineTo(cx + 18, cy);
+    ctx.moveTo(cx, cy - 6.5); ctx.lineTo(cx, cy - 14);
+    ctx.stroke();
+
+    // =========================================================================
+    // 5. FULL-WIDTH BACKLIT 7-GAUGE FLIGHT DECK CONSOLE (Chase & Storm views!)
+    // =========================================================================
+    if (!isCockpit) {
+      const conH = 122;
+      const conY = h - conH;
+      const conGrad = ctx.createLinearGradient(0, conY, 0, h);
+      conGrad.addColorStop(0, '#222b37');
+      conGrad.addColorStop(0.14, '#151c25');
+      conGrad.addColorStop(1, '#0b1017');
+      ctx.fillStyle = conGrad;
+      ctx.fillRect(0, conY, w, conH);
+
+      // Top brushed-brass bezel rim along instrument deck
+      ctx.fillStyle = '#9c7b3e';
+      ctx.fillRect(0, conY, w, 3);
+
+      // Left Airframe & Wind Placard
+      this._drawCard(ctx, 12, conY + 10, 126, 86, 'rgba(186, 146, 74, 0.55)', '#0d141d');
+      ctx.fillStyle = '#ffbe55';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(flight.spec.code, 20, conY + 24);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(flight.spec.name.toUpperCase(), 20, conY + 39);
+      ctx.fillStyle = '#4ef7b4';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('● PANEL LIT', 20, conY + 55);
+      ctx.fillStyle = '#8cc7e3';
+      ctx.fillText(`WIND ${Math.round((windSample ? windSample.speed : 0) * 1.94)} KT`, 20, conY + 71);
+      ctx.fillStyle = '#ffd166';
+      ctx.fillText(`FUEL ${Math.round(flight.fuelFill * 100)}%`, 20, conY + 86);
+
+      // Top Glowing Annunciator Row above the 7 Analog Dials
+      const partFaults = [
+        ['R WING FAULT', damage.parts.rightWing],
+        ['L WING FAULT', damage.parts.leftWing],
+        ['TAIL FAULT', damage.parts.tail],
+        ['ENG FAULT', damage.parts.engine],
+        ['GEAR FAULT', damage.parts.gear],
+        ['SCOOP FAULT', damage.parts.scoop],
+      ];
+      partFaults.sort((a, b) => a[1] - b[1]);
+      const worstFault = partFaults[0];
+      const hasAirframeFault = worstFault[1] < 0.90;
+      const ann = [
+        ['STALL', flight.stalling, '#ff4038'],
+        ['LOW FUEL', damage.lowFuelWarning, '#ff5938'],
+        ['ENG HOT', damage.thermalWarning, '#ff8b2b'],
+        ['DROP BAY', flight.dropping, '#ff5233'],
+        ['SCOOP RDY', flight.spec.canScoop, '#2ccdff'],
+        ['GEAR DN', flight.gearDown, '#39eb9a'],
+        ['FLAPS', flight.flaps > 0.5, '#ffb838'],
+        [hasAirframeFault ? worstFault[0] : 'AIRFRAME OK', hasAirframeFault, '#ff6838'],
+      ];
+      const annX0 = 152;
+      const annW = 108;
+      for (let i = 0; i < ann.length; i++) {
+        const [lbl, on, col] = ann[i];
+        const ax = annX0 + i * (annW + 6);
+        const ay = conY + 8;
+        ctx.fillStyle = on ? col : '#121a24';
+        ctx.fillRect(ax, ay, annW, 18);
+        ctx.strokeStyle = on ? '#ffffff' : '#2a3748';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(ax, ay, annW, 18);
+        ctx.fillStyle = on ? '#071018' : '#4a5e73';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(lbl, ax + annW * 0.5, ay + 9);
+      }
+
+      // 7 Backlit Analog Flight Instruments (warm vintage gold in golden/dawn, sharp night-lit in storm!)
+      const warmDials = !isNight;
+      const dialY = conY + 67;
+      const dialR = 35;
+      drawAirspeedGauge(ctx, 198, dialY, dialR, flight.airspeedKnots, stallKt, flight.spec.maxKnots, warmDials);
+      drawAttitudeGauge(ctx, 294, dialY, dialR, flight.pitch, flight.roll, warmDials);
+      drawAltimeterGauge(ctx, 390, dialY, dialR, flight.altitudeFeet, warmDials);
+      drawTurnCoordinatorGauge(ctx, 486, dialY, dialR, flight.roll, flight.slipBall || 0, warmDials);
+      drawHeadingGyroGauge(ctx, 582, dialY, dialR, flight.yaw, flight.headingDeg, warmDials);
+      drawVsiGauge(ctx, 678, dialY, dialR, flight.vsiFpm, warmDials);
+      drawRpmFuelGauge(ctx, 774, dialY, dialR, flight.rpm, damage.engineTemp, warmDials);
+
+      // Right-Side Tactile Throttle & Flaps Quadrant Levers + Fuel Bar
+      const qx = 840;
+      this._drawCard(ctx, qx, conY + 30, 212, 70, 'rgba(130, 165, 195, 0.35)', '#0b121b');
+      const drawLever = (lx, lbl, val, knobCol, valText) => {
+        ctx.fillStyle = '#8eb5cc';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(lbl, lx, conY + 41);
+        ctx.fillStyle = '#1c2836';
+        ctx.fillRect(lx - 4, conY + 49, 8, 36);
+        const ky = conY + 83 - clamp(val, 0, 1) * 32;
+        ctx.fillStyle = knobCol;
+        ctx.fillRect(lx - 13, ky - 5, 26, 10);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(lx - 13, ky - 5, 26, 10);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.fillText(valText, lx, conY + 93);
+      };
+      drawLever(qx + 38, 'THROTTLE', flight.throttle, '#e8452c', `${Math.round(flight.throttle * 100)}%`);
+      drawLever(qx + 104, 'FLAPS', flight.flaps, '#2aa8f2', flight.flaps > 0.5 ? 'FULL' : 'UP');
+      drawLever(qx + 170, 'WATER', flight.waterFill, '#ff9824', `${Math.round(flight.waterFill * 100)}%`);
+
+      // Rightmost ATC Radio & Fuel Status Box (clean word-wrapping, never splits words!)
+      this._drawCard(ctx, 1062, conY + 8, w - 1074, 92, 'rgba(255, 184, 56, 0.5)', '#0b121b');
+      ctx.fillStyle = '#ffbe4d';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('FIRE OPS RADIO', 1072, conY + 22);
+      ctx.fillStyle = '#e5f5ff';
+      ctx.font = 'bold 10px monospace';
+      const words = mission.radioLog.split(' ');
+      let line1 = '', line2 = '';
+      for (const wd of words) {
+        if ((line1 + ' ' + wd).trim().length <= 26 && line2 === '') {
+          line1 = (line1 + ' ' + wd).trim();
+        } else if ((line2 + ' ' + wd).trim().length <= 26) {
+          line2 = (line2 + ' ' + wd).trim();
+        }
+      }
+      ctx.fillText(line1, 1072, conY + 39);
+      ctx.fillText(line2, 1072, conY + 53);
+      ctx.fillStyle = '#4ef7b4';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(`FUEL: ${Math.round(flight.fuelFill * flight.spec.maxFuelKg)} KG`, 1072, conY + 73);
+      ctx.fillStyle = '#8cc7e3';
+      ctx.fillText(`CONT: ${mission.containmentPct}% · GATES ${mission.gatesCleared}/${mission.gates.length}`, 1072, conY + 88);
+
+      // Ultra-crisp Scale & Controls Footer Strip at the very bottom
+      ctx.fillStyle = '#060a10';
+      ctx.fillRect(0, h - 18, w, 18);
+      ctx.fillStyle = '#f2c166';
+      ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(msg, cx, 97);
+      ctx.fillText(
+        '384 FLIGHTS (24 SORTIES × 4 AIRFRAMES × 4 WEATHERS) · 6-PART DAMAGE · 18 REFITS · 30 MEDALS   |   W/S PITCH · A/D ROLL · SHIFT/CTRL THR · SPACE DROP · 1/2 CALL · C COCKPIT',
+        w * 0.5,
+        h - 9,
+      );
     }
 
     ctx.restore();
