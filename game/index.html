@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PYROSKIM — Aerial Wildfire &amp; Storm Flight Simulator</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main id="viewport">
+    <canvas id="gl-canvas" width="1280" height="720"></canvas>
+    <canvas id="hud-canvas" width="1280" height="720"></canvas>
+
+    <!-- 3D Apron Hangar Briefing Overlay (compact left/right rails; aircraft unobstructed in center) -->
+    <section id="hangar-overlay" class="overlay hidden" aria-label="Flight Operations Briefing">
+      <aside class="rail rail-left">
+        <header class="brand-header">
+          <div class="brand-kicker">ALPINE FIRE &amp; STORM COMMAND</div>
+          <h1>PYROSKIM</h1>
+          <div class="brand-sub">TACTICAL WATER-BOMBER FLIGHT SIM</div>
+        </header>
+
+        <div class="section-label">SELECT AIRFRAME (4 MODELS)</div>
+        <div id="airframe-list" class="airframe-grid"></div>
+        <div id="spec-detail" class="spec-box"></div>
+
+        <div class="section-label">WEATHER &amp; TIME (4 PRESETS)</div>
+        <div id="weather-list" class="weather-grid"></div>
+      </aside>
+
+      <div class="center-band">
+        <div class="apron-caption">
+          <span>KESTREL FIRE BASE · RWY 09/27 APRON</span>
+          <span>W/S PITCH · A/D ROLL · SHIFT/CTRL THR · SPACE DROP · C COCKPIT · G GEAR</span>
+        </div>
+      </div>
+
+      <aside class="rail rail-right">
+        <div class="section-label">CAMPAIGN SORTIES (12 MISSIONS)</div>
+        <div id="sortie-list" class="sortie-scroll"></div>
+        <div id="sortie-detail" class="sortie-detail"></div>
+
+        <div class="section-label">PILOT FLIGHT TELEMETRY</div>
+        <div id="telemetry-summary" class="tele-grid"></div>
+
+        <button id="btn-launch" class="launch-cta" type="button">
+          LAUNCH SORTIE &#9654;
+        </button>
+      </aside>
+    </section>
+
+    <!-- Post-Sortie Debriefing / Flight Recorder Modal -->
+    <section id="debrief-overlay" class="debrief-wrap hidden" aria-label="Sortie Debrief">
+      <div class="debrief-card">
+        <div class="debrief-top">
+          <h2 id="debrief-title">SORTIE COMPLETE</h2>
+          <span id="debrief-grade" class="debrief-badge badge-pass">S-RANK</span>
+        </div>
+        <div id="debrief-body" class="debrief-table"></div>
+        <div class="debrief-actions">
+          <button id="btn-retry" class="launch-cta" type="button">FLY SORTIE AGAIN</button>
+          <button id="btn-back-hangar" class="secondary-cta" type="button">RETURN TO HANGAR</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
