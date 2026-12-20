@@ -147,13 +147,13 @@ void main() {
   );
   N = normalize(N - bump * (0.28 + slope * 0.65));
 
-  // Multi-biome alpine albedo blending with crisp triplanar rock & turf contrast
+  // Multi-biome alpine albedo blending with rich emerald meadow, sunlit autumn clearing & crisp granite strata
   float dMicro = triplanarDetail(vWorldPos, N, 0.24);
-  vec3 wetShore = vec3(0.22, 0.20, 0.16) * (0.80 + 0.35 * dFine);
-  vec3 pineGrass = mix(vec3(0.08, 0.18, 0.07), vec3(0.16, 0.26, 0.10), dMed) * (0.82 + 0.34 * dMicro);
-  vec3 dryMeadow = mix(vec3(0.24, 0.25, 0.12), vec3(0.32, 0.27, 0.15), dFine) * (0.84 + 0.28 * dMicro);
-  vec3 granite = mix(vec3(0.20, 0.20, 0.21), vec3(0.38, 0.36, 0.35), dFine * 0.55 + dMed * 0.30 + strata * 0.15);
-  vec3 snow = vec3(0.86, 0.90, 0.96) * (0.93 + 0.07 * dMicro);
+  vec3 wetShore = vec3(0.24, 0.20, 0.15) * (0.82 + 0.32 * dFine);
+  vec3 pineGrass = mix(vec3(0.07, 0.21, 0.08), vec3(0.15, 0.31, 0.11), dMed) * (0.84 + 0.32 * dMicro);
+  vec3 dryMeadow = mix(vec3(0.28, 0.29, 0.12), vec3(0.38, 0.28, 0.14), dFine) * (0.86 + 0.26 * dMicro);
+  vec3 granite = mix(vec3(0.18, 0.19, 0.22), vec3(0.39, 0.37, 0.36), dFine * 0.55 + dMed * 0.30 + strata * 0.15);
+  vec3 snow = vec3(0.88, 0.92, 0.98) * (0.94 + 0.06 * dMicro);
 
   vec3 albedo = mix(pineGrass, dryMeadow, smoothstep(0.46, 0.80, dMed));
   albedo = mix(wetShore, albedo, smoothstep(0.6, 6.5, h));
@@ -470,7 +470,7 @@ void main() {
   if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);
   c = clamp(c, vec3(0.0), vec3(8.0));
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  float soft = smoothstep(1.05, 1.95, lum);
+  float soft = smoothstep(1.32, 2.35, lum);
   outColor = vec4(c * soft, 1.0);
 }
 `;
@@ -529,7 +529,7 @@ void main() {
 `;
 
 export class WebGL2FlightRenderer {
-  constructor(canvas, terrain) {
+  constructor(canvas, terrain, subsystems = {}) {
     this.canvas = canvas;
     this.terrain = terrain;
     const gl = canvas.getContext('webgl2', {
@@ -561,10 +561,14 @@ export class WebGL2FlightRenderer {
     this._buildGateMesh();
     this._buildAllAirframes();
 
-    this.sky = new VolumetricSkyRenderer(gl, this.compileProgram);
-    this.water = new WaterRenderer(gl, this.compileProgram, terrain);
-    this.particles = new ParticleSystem(gl, this.compileProgram);
-    this.cockpit = new Cockpit3DRenderer(gl, this.compileProgram, this.uploadPbrMesh);
+    const SkyCtor = subsystems.VolumetricSkyRenderer || VolumetricSkyRenderer;
+    const WaterCtor = subsystems.WaterRenderer || WaterRenderer;
+    const ParticleCtor = subsystems.ParticleSystem || ParticleSystem;
+    const CockpitCtor = subsystems.Cockpit3DRenderer || Cockpit3DRenderer;
+    this.sky = new SkyCtor(gl, this.compileProgram);
+    this.water = new WaterCtor(gl, this.compileProgram, terrain);
+    this.particles = new ParticleCtor(gl, this.compileProgram);
+    this.cockpit = new CockpitCtor(gl, this.compileProgram, this.uploadPbrMesh);
     this.fsVao = gl.createVertexArray();
   }
 
@@ -885,9 +889,22 @@ export class WebGL2FlightRenderer {
       const halfL = L * 0.5;
       const halfW = W * 0.5;
 
+      if (af.isWaterStrip) {
+        // Mirror Dock Water Strip W-01: floating high-vis orange/white seaplane lane buoys
+        for (let z = -halfL; z <= halfL; z += 75) {
+          b.addBox(-halfW * 0.5, 0.7, z, 2.2, 1.6, 2.2, [0.98, 0.42, 0.10], mPaint);
+          b.addBox(-halfW * 0.5, 1.8, z, 0.9, 0.9, 0.9, [1.0, 0.92, 0.65], [0, 0.1, 3.8]);
+          b.addBox( halfW * 0.5, 0.7, z, 2.2, 1.6, 2.2, [0.98, 0.42, 0.10], mPaint);
+          b.addBox( halfW * 0.5, 1.8, z, 0.9, 0.9, 0.9, [1.0, 0.92, 0.65], [0, 0.1, 3.8]);
+        }
+        const model = mat4TranslateRotateScale([af.x, 0.0, af.z], af.headingRad, 0, 0);
+        this.airfieldMeshes.push({ airfield: af, mesh: this.uploadPbrMesh(b.finalize()), model });
+        continue;
+      }
+
       // Main paved asphalt runway slab & shoulder border
       b.addBox(0, 0.18, 0, W + 8, 0.36, L + 14, [0.22, 0.23, 0.24], mConcrete);
-      b.addBox(0, 0.25, 0, W, 0.30, L, [0.11, 0.12, 0.13], mAsphalt);
+      b.addBox(0, 0.25, 0, W, 0.30, L, [0.10, 0.11, 0.12], mAsphalt);
 
       // Painted white threshold piano keys + bold geometric runway numbers (09 / 27 / 36 / 06) + aiming bars
       for (const end of [-1, 1]) {
@@ -984,6 +1001,16 @@ export class WebGL2FlightRenderer {
         // Orange-and-white airfield windsock pole
         b.addBox(ax - 36, 4.8, az + 32, 0.45, 9.6, 0.45, [0.84, 0.84, 0.84], mMetal);
         b.addBox(ax - 33.8, 9.0, az + 32, 4.2, 1.2, 1.2, [0.98, 0.42, 0.10], [0.1, 0.6, 0.15]);
+
+        // Apron ground-crew fire-boss mechanics & yellow tow tractor so the hangar apron feels alive!
+        b.addBox(ax + 8, 1.1, az - 18, 3.4, 1.5, 5.2, [0.95, 0.72, 0.12], mMetal); // Tow tug body
+        b.addBox(ax + 8, 2.2, az - 17, 2.4, 1.2, 2.4, [0.15, 0.18, 0.22], mMetal); // Tug cab
+        for (const [mx, mz, vest] of [[ax + 4, az - 10, [0.98, 0.46, 0.10]], [ax + 12, az + 8, [0.95, 0.82, 0.14]]]) {
+          b.addBox(mx, 0.85, mz, 0.55, 1.15, 0.42, [0.18, 0.22, 0.28], mConcrete);
+          b.addBox(mx, 1.72, mz, 0.68, 0.85, 0.48, vest, mPaint);
+          b.addBox(mx, 2.42, mz, 0.44, 0.44, 0.44, [0.86, 0.68, 0.54], mConcrete);
+          b.addBox(mx, 2.66, mz, 0.52, 0.22, 0.52, [0.96, 0.24, 0.14], mPaint);
+        }
       }
 
       const model = mat4TranslateRotateScale([af.x, af.elevation, af.z], af.headingRad, 0, 0);
@@ -1035,21 +1062,21 @@ export class WebGL2FlightRenderer {
   }
 
   _buildGateMesh() {
-    // Sleek segmented aviation AR tactical drop/approach corridor hoop
+    // Sleek golden-amber segmented aviation drop / approach corridor reticle (crisp, never bulky)
     const b = new MeshBuilder();
     const segs = 16;
     const r = 24;
-    const colRing = [0.18, 0.94, 0.98];
-    const colCorner = [1.0, 0.76, 0.20];
+    const colRing = [1.0, 0.72, 0.18];
+    const colCorner = [0.22, 0.96, 0.86];
     for (let i = 0; i < segs; i++) {
       const a0 = (i / segs) * Math.PI * 2;
-      const a1 = ((i + 0.72) / segs) * Math.PI * 2;
+      const a1 = ((i + 0.68) / segs) * Math.PI * 2;
       const am = (a0 + a1) * 0.5;
       const len = 2 * r * Math.sin((a1 - a0) * 0.5);
       const cx = Math.cos(am) * r;
       const cy = Math.sin(am) * r;
       const isCardinal = i % 4 === 0;
-      b.addBox(cx, cy, 0, 1.35, len, 1.35, isCardinal ? colCorner : colRing, [0, 0.1, isCardinal ? 3.8 : 2.6], am);
+      b.addBox(cx, cy, 0, isCardinal ? 1.15 : 0.85, len, 0.95, isCardinal ? colCorner : colRing, [0, 0.1, isCardinal ? 3.2 : 2.1], am);
     }
     this.gateMesh = this.uploadPbrMesh(b.finalize());
   }
@@ -1224,55 +1251,67 @@ export class WebGL2FlightRenderer {
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
     };
 
-    // Draw all 3 paved airfields + dynamic 4-light PAPI glideslope indicators
+    // Draw all paved airfields + dynamic 4-light PAPI glideslope indicators
     for (const afm of this.airfieldMeshes) {
       drawPbr(afm.mesh, afm.model);
-      this._renderPapiForAirfield(afm.airfield, flight, drawPbr);
+      if (!afm.airfield.isWaterStrip) {
+        this._renderPapiForAirfield(afm.airfield, flight, drawPbr);
+      }
     }
 
     // Coastal Lighthouse & Lakeside Timber Village
     drawPbr(this.lighthouseMesh, this.lighthouseModel);
     drawPbr(this.villageMesh, this.villageModel);
 
-    // In Hangar mode, display a SECOND companion fleet aircraft (CL-740 Cinderhawk) beside the selected plane!
+    // In Hangar mode, display THREE fleet aircraft parked cleanly across Kestrel apron!
     if (cameraMode === 'hangar') {
-      const mateId = flight.spec.id === 'cinderhawk' ? 'thundercrest' : 'cinderhawk';
-      const mateMesh = this.airframeMeshes[mateId];
-      if (mateMesh) {
-        const mateModel = mat4TranslateRotateScale([64, 20.48, 558], -0.22, 0.02, 0);
-        drawPbr(mateMesh.body, mateModel);
-        drawPbr(mateMesh.gear, mateModel);
+      const mate1Id = flight.spec.id === 'cinderhawk' ? 'thundercrest' : 'cinderhawk';
+      const mate2Id = flight.spec.id === 'ridgewing' ? 'ashhound' : 'ridgewing';
+      const mate1 = this.airframeMeshes[mate1Id];
+      const mate2 = this.airframeMeshes[mate2Id];
+      if (mate1) {
+        const m1 = mat4TranslateRotateScale([64, 20.48, 558], -0.24, 0.02, 0);
+        drawPbr(mate1.body, m1);
+        drawPbr(mate1.gear, m1);
+      }
+      if (mate2) {
+        const m2 = mat4TranslateRotateScale([106, 20.55, 566], -0.58, 0.02, 0);
+        drawPbr(mate2.body, m2);
+        drawPbr(mate2.gear, m2);
       }
     }
 
-    // Tactical approach / drop corridor rings
-    for (let i = 0; i < mission.gates.length; i++) {
-      const g = mission.gates[i];
-      if (g.cleared) continue;
-      const gModel = mat4TranslateRotateScale([g.x, g.y, g.z], g.yaw, 0, Math.sin(weatherSystem.time * 0.9 + i) * 0.08);
-      drawPbr(this.gateMesh, gModel);
+    // Tactical approach / drop corridor rings (hidden in cockpit short-final so painted runway 09 & PAPI shine unobstructed!)
+    if (cameraMode !== 'cockpit') {
+      for (let i = 0; i < mission.gates.length; i++) {
+        const g = mission.gates[i];
+        if (g.cleared) continue;
+        const gModel = mat4TranslateRotateScale([g.x, g.y, g.z], g.yaw, 0, Math.sin(weatherSystem.time * 0.9 + i) * 0.08);
+        drawPbr(this.gateMesh, gModel);
+      }
     }
 
-    // Draw Player Aircraft (skip fuselage body in cockpit mode to avoid blocking windscreen; draw exterior wings/props cleanly in chase/storm/hangar)
+    // Draw Player Aircraft (skip fuselage body in cockpit mode to avoid blocking windscreen)
     if (cameraMode !== 'cockpit') {
       drawPbr(activeMesh.body, bodyModel);
       if (flight.gearDown) {
         drawPbr(activeMesh.gear, bodyModel);
       }
-      // Spin single centered propeller prototype at each engine nacelle hub
-      for (let i = 0; i < flight.spec.propOffsets.length; i++) {
-        const [px, py, pz] = flight.spec.propOffsets[i];
-        const ang = flight.propAngle * (i % 2 === 0 ? 1 : -1) + i * 0.7;
-        const c = Math.cos(ang);
-        const s = Math.sin(ang);
-        const loc = mat4Identity();
-        loc[0] = c;  loc[1] = s;
-        loc[4] = -s; loc[5] = c;
-        loc[12] = px;
-        loc[13] = py;
-        loc[14] = pz;
-        const propWorld = mat4Multiply(bodyModel, loc);
-        drawPbr(activeMesh.props, propWorld);
+      if (flight.spec.engineType !== 'twin-jet') {
+        for (let i = 0; i < flight.spec.propOffsets.length; i++) {
+          const [px, py, pz] = flight.spec.propOffsets[i];
+          const ang = flight.propAngle * (i % 2 === 0 ? 1 : -1) + i * 0.7;
+          const c = Math.cos(ang);
+          const s = Math.sin(ang);
+          const loc = mat4Identity();
+          loc[0] = c;  loc[1] = s;
+          loc[4] = -s; loc[5] = c;
+          loc[12] = px;
+          loc[13] = py;
+          loc[14] = pz;
+          const propWorld = mat4Multiply(bodyModel, loc);
+          drawPbr(activeMesh.props, propWorld);
+        }
       }
     }
 

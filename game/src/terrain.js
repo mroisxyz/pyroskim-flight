@@ -46,6 +46,46 @@ export const AIRFIELDS = [
     hasHangar: true,
     apronOffset: [-55, 62],
   },
+  {
+    id: 'timberline',
+    name: 'Timberline Spur',
+    code: 'RWY 03 / 21',
+    x: 780,
+    z: 220,
+    elevation: 44,
+    length: 390,
+    width: 26,
+    headingRad: Math.PI * 0.16,
+    hasHangar: false,
+    apronOffset: [46, 36],
+  },
+  {
+    id: 'ashcanyon',
+    name: 'Ashcanyon Outpost',
+    code: 'RWY 11 / 29',
+    x: -480,
+    z: -860,
+    elevation: 34,
+    length: 410,
+    width: 28,
+    headingRad: Math.PI * 0.62,
+    hasHangar: false,
+    apronOffset: [-48, 36],
+  },
+  {
+    id: 'mirrordock',
+    name: 'Mirror Dock Water Strip',
+    code: 'WATER W-01',
+    x: -115,
+    z: -290,
+    elevation: 0.2,
+    length: 620,
+    width: 54,
+    headingRad: 0.12,
+    hasHangar: false,
+    isWaterStrip: true,
+    apronOffset: [0, 0],
+  },
 ];
 
 export const LAKE_ZONE = {
@@ -124,9 +164,10 @@ export class TerrainSystem {
     const lhLift = 1 - smoothstep(0.2, 1.0, lhDist);
     h = lerp(h, LIGHTHOUSE_POS[1], lhLift);
 
-    // Flatten sculpted plateaus for all 3 airfields + aprons with smooth embankments
+    // Flatten sculpted plateaus for all land airfields + aprons with smooth embankments
     for (let i = 0; i < AIRFIELDS.length; i++) {
       const af = AIRFIELDS[i];
+      if (af.isWaterStrip) continue;
       const cosH = Math.cos(-af.headingRad);
       const sinH = Math.sin(-af.headingRad);
       const dx = x - af.x;
@@ -228,7 +269,7 @@ export class TerrainSystem {
 
   _generateForest() {
     const rng = createRng(4077);
-    const targetCount = 1350;
+    const targetCount = 1950;
     let attempts = 0;
     while (this.trees.length < targetCount && attempts < targetCount * 8) {
       attempts++;
@@ -239,9 +280,9 @@ export class TerrainSystem {
       if (this.isNearAirfieldClearance(x, z)) continue;
       const n = this.getNormal(x, z);
       if (n[1] < 0.78) continue;
-      const scale = 0.72 + rng() * 0.85;
-      // Richer autumn-alpine forest: deep emerald pines + sunlit golden-amber mountain larches!
-    const hueShift = (rng() < 0.24) ? (0.45 + rng() * 0.25) : ((rng() - 0.5) * 0.14);
+      const scale = 0.75 + rng() * 0.90;
+      // Rich alpine-autumn conifer tapestry: deep emerald pines + sunlit golden-amber mountain larches!
+      const hueShift = (rng() < 0.30) ? (0.45 + rng() * 0.25) : ((rng() - 0.5) * 0.14);
       this.trees.push({ x, y: y - 0.4, z, scale, rot: rng() * Math.PI * 2, hueShift });
     }
   }

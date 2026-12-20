@@ -1,5 +1,5 @@
-// Hangar Refit Workshop (18 airframe refits), per-part maintenance repairs,
-// 30 pilot medals/feats, and live airmanship streak multiplier for PYROSKIM v2.
+// Hangar Refit Workshop (24 airframe refits), per-part maintenance & fleet part borrowing,
+// 36 pilot medals/feats, and live airmanship streak multiplier for PYROSKIM v3.
 
 export const HANGAR_REFITS = [
   { id: 'ceramic-belly', name: 'Ceramic Fire Shield', cost: 280, effect: '-35% thermal hull wear over crown blazes' },
@@ -20,18 +20,25 @@ export const HANGAR_REFITS = [
   { id: 'kevlar-tail', name: 'Kevlar Rudder Spar', cost: 300, effect: 'Protects tailplane from hail & embers' },
   { id: 'turbo-intercool', name: 'High-Altitude Intercooler', cost: 380, effect: 'Full thrust above 1,500 FT alpine peaks' },
   { id: 'blackbox-pro', name: 'Precision Telemetry Bus', cost: 240, effect: '+15% airmanship streak score bonus' },
+  { id: 'baffle-tanks', name: 'Slosh-Baffle Tank Core', cost: 330, effect: 'Stabilizes CG shift during hard canyon banks' },
+  { id: 'foam-injector', name: 'Class-A Foam Injector', cost: 350, effect: '+22% crown fire suppression per ton' },
+  { id: 'reverse-pitch', name: 'Beta-Range Prop Reverse', cost: 310, effect: '-95 m rollout on flooded coastal strips' },
+  { id: 'titanium-skid', name: 'Titanium Step-Hull Skid', cost: 275, effect: 'Eliminates skim drag chop on Mirror Lake' },
+  { id: 'cabin-hepa', name: 'Smoke-Seal Cockpit Pack', cost: 210, effect: 'Keeps windscreen & avionics clear in plumes' },
+  { id: 'papi-synth', name: 'Synthetic ILS Glideslope', cost: 340, effect: 'Locks glide-slope reference in zero-vis squalls' },
 ];
 
-export const PILOT_MEDALS_TOTAL = 30;
+export const PILOT_MEDALS_TOTAL = 36;
 
 export class HangarWorkshop {
   constructor() {
-    this.purse = 1480;
-    this.installed = new Set(['ram-scoops', 'phos-nozzles', 'slotted-flaps', 'ceramic-belly']);
-    this.medalsEarned = 14;
-    this.flightsHome = 18;
+    this.purse = 1840;
+    this.installed = new Set(['ram-scoops', 'phos-nozzles', 'slotted-flaps', 'ceramic-belly', 'baffle-tanks', 'wet-brakes']);
+    this.medalsEarned = 19;
+    this.flightsHome = 24;
+    this.shopHours = 11;
     this.airmanshipTier = 2; // 0: Steady, 1: Trimmed, 2: On The Numbers, 3: Textbook
-    this.airmanshipSec = 24;
+    this.airmanshipSec = 26;
   }
 
   toggleRefit(refitId) {
@@ -55,6 +62,15 @@ export class HangarWorkshop {
     if (damageSystem.parts[partKey] >= 0.99) return false;
     this.purse -= cost;
     damageSystem.parts[partKey] = 1.0;
+    delete damageSystem.borrowedParts[partKey];
+    damageSystem.syncOverallHull();
+    return true;
+  }
+
+  borrowFleetPart(damageSystem, donorCode, partKey) {
+    if (!(partKey in damageSystem.parts)) return false;
+    damageSystem.parts[partKey] = 0.94;
+    damageSystem.borrowedParts[partKey] = donorCode;
     damageSystem.syncOverallHull();
     return true;
   }

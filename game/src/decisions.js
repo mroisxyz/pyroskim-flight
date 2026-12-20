@@ -1,5 +1,5 @@
-// Live mid-sortie tactical pilot decision engine ([1] vs [2]) for PYROSKIM v2.
-// Turns fuel margin, thermal hull damage, wet-runway braking, and wind shifts into high-stakes calls.
+// Live mid-sortie tactical pilot decision engine ([1] vs [2]) and advancing wildfire/squall front
+// clock for PYROSKIM v3. Turns water load, fuel margin, 8-part damage & wet braking into high-stakes calls.
 
 export class TacticalDecisionSystem {
   constructor() {
@@ -7,6 +7,7 @@ export class TacticalDecisionSystem {
     this.resolvedCount = 0;
     this.history = [];
     this.cooldown = 16;
+    this.frontBanner = null;
   }
 
   reset() {
@@ -14,6 +15,19 @@ export class TacticalDecisionSystem {
     this.resolvedCount = 0;
     this.history = [];
     this.cooldown = 12;
+    this.frontBanner = {
+      kind: 'fire',
+      title: 'CROWN FIRE REACHES MIRROR VILLAGE IN',
+      countdownSec: 222,
+      totalSec: 360,
+      statusLeft: 'FRONT 340 M OUT · FOEHN 21 KT',
+      statusRight: 'DROP HOLDS LINE · +900 PTS',
+      accent: '#ff8a34',
+    };
+  }
+
+  setFrontBanner(banner) {
+    this.frontBanner = banner ? { ...banner } : null;
   }
 
   triggerDecision(decision) {
@@ -28,11 +42,11 @@ export class TacticalDecisionSystem {
     return {
       id: 'wind-shift-drop',
       header: 'WIND SHIFT · RIDGE',
-      context: `Blaze surging to Town (${mission.containmentPct}% held)`,
+      context: `Blaze 340 m from Village (${mission.containmentPct}% held)`,
       duration: 12,
       option1: {
         title: 'PRESS LOW DROP',
-        detail: '+900 PTS · Saves town · Heat',
+        detail: '+900 PTS · Holds line · Heat wear',
         tag: 'HIGH RISK',
         color: '#ff9638',
       },
@@ -50,7 +64,7 @@ export class TacticalDecisionSystem {
     return {
       id: 'wet-runway-call',
       header: 'SQUALL ON RWY 06',
-      context: 'Flooded pier · 54% brake · 26 KT',
+      context: 'Flooded pier · 54% brake · 26 KT XW',
       duration: 10,
       option1: {
         title: 'LAND WET NOW',
@@ -68,6 +82,10 @@ export class TacticalDecisionSystem {
   }
 
   update(dt, input, flight, mission, damage) {
+    if (this.frontBanner && !flight.onGround) {
+      this.frontBanner.countdownSec = Math.max(0, this.frontBanner.countdownSec - dt);
+    }
+
     if (!this.active) {
       this.cooldown -= dt;
       if (this.cooldown <= 0 && !flight.onGround && mission.elapsed > 14 && this.resolvedCount < 2) {

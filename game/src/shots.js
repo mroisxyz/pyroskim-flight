@@ -51,10 +51,10 @@ export function stageShotScene(shotName, seed, app) {
       mission.update(STEP, flight, damage, renderer.particles);
       renderer.particles.update(STEP, flight, mission.fires, weather, terrain);
     }
-    // Close short final framing right outside RWY 09 threshold so painted "09" & 4-light PAPI shine prominently!
-    flight.pos = [-302, 39, 480];
+    // Close short final framing right outside RWY 09 threshold so painted piano keys, bold "09" & 4-light PAPI shine!
+    flight.pos = [-310, 29, 480];
     flight.yaw = Math.PI * 0.5;
-    flight.pitch = -0.072;
+    flight.pitch = -0.058;
     flight.roll = -0.012;
     flight.vsiFpm = -310;
     flight.airspeedKnots = 94;
@@ -105,6 +105,15 @@ export function stageShotScene(shotName, seed, app) {
     flight.aglMeters = 58;
     flight.headingDeg = 152;
     flight.throttle = 0.72;
+    decisions.setFrontBanner({
+      kind: 'squall',
+      title: 'MONSOON SQUALL OVER RWY 06 IN',
+      countdownSec: 138,
+      totalSec: 240,
+      statusLeft: 'FLOODED PIER · 54% BRAKE · 26 KT XW',
+      statusRight: 'DRY STRIP KESTREL 4.2 KM',
+      accent: '#3ad4ff',
+    });
     decisions.triggerDecision(decisions.createMonsoonWetRunwayDecision(flight));
     decisions.active.timer = 9;
     mission.setRadio('SAR OPS: 26 KT CROSSWIND · RWY 06 WET BRAKE 54%');
@@ -141,8 +150,8 @@ export function stageShotScene(shotName, seed, app) {
       screen: 'hangar',
       cameraMode: 'hangar',
       customHangarCam: {
-        eye: [115, kestrel.elevation + 7.2, 507],
-        target: [78, kestrel.elevation + 4.8, 554],
+        eye: [122, kestrel.elevation + 8.4, 496],
+        target: [84, kestrel.elevation + 4.8, 556],
       },
     };
   }
@@ -196,6 +205,15 @@ export function stageShotScene(shotName, seed, app) {
     renderer.particles.update(STEP * 3, flight, mission.fires, weather, terrain);
   }
   mission.containmentPct = 64;
+  decisions.setFrontBanner({
+    kind: 'fire',
+    title: 'CROWN FIRE REACHES MIRROR VILLAGE IN',
+    countdownSec: 222,
+    totalSec: 360,
+    statusLeft: 'FRONT 340 M OUT · FOEHN 21 KT',
+    statusRight: 'DROP HOLDS LINE · +900 PTS',
+    accent: '#ff8a34',
+  });
   decisions.triggerDecision(decisions.createWildfireWindShiftDecision(flight, mission));
   decisions.active.timer = 9;
   mission.setRadio('FIRE BOSS: DIRECT DROP ON PINECREST · TOWN SAFE');

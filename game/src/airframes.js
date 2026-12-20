@@ -30,10 +30,10 @@ export const AIRFRAMES = [
     propOffsets: [[-3.1, 1.38, -2.1], [3.1, 1.38, -2.1]],
     dropBayOffset: [0, -0.75, 0.35],
     wingtipOffsets: [[-10.4, 1.55, 0.2], [10.4, 1.55, 0.2]],
-    primaryColor: [0.84, 0.16, 0.12],    // Vermilion fire-bomber red
-    secondaryColor: [0.93, 0.91, 0.85],  // Warm ivory fuselage
-    accentColor: [0.96, 0.72, 0.12],     // High-vis rescue amber
-    trimColor: [0.14, 0.16, 0.20],       // Charcoal anti-glare
+    primaryColor: [0.82, 0.13, 0.10],    // Deep vermilion fire-bomber red
+    secondaryColor: [0.91, 0.88, 0.80],  // Crisp aviation cream fuselage
+    accentColor: [0.98, 0.72, 0.10],     // High-vis rescue amber
+    trimColor: [0.11, 0.13, 0.17],       // Dark charcoal anti-glare & de-ice boots
     stats: { capacity: 92, speed: 68, agility: 74, rugged: 94 },
   },
   {
@@ -131,6 +131,70 @@ export const AIRFRAMES = [
     accentColor: [0.12, 0.68, 0.88],     // SAR cyan beacon trim
     trimColor: [0.14, 0.18, 0.24],
     stats: { capacity: 70, speed: 86, agility: 84, rugged: 92 },
+  },
+  {
+    id: 'ashhound',
+    code: 'D-64',
+    name: 'Ashhound',
+    role: 'Forestry Radial Foam Tanker',
+    tagline: 'Strut-braced twin-radial bush tanker built for steep smokejump canyons and short gravel strips.',
+    layout: 'radial',
+    dryMassKg: 6400,
+    maxWaterKg: 3800,
+    maxFuelKg: 2100,
+    maxThrustN: 42000,
+    wingAreaM2: 46,
+    cruiseKnots: 126,
+    stallKnotsEmpty: 47,
+    stallKnotsFull: 62,
+    maxKnots: 182,
+    rollRate: 1.88,
+    pitchRate: 1.38,
+    yawRate: 0.82,
+    canScoop: true,
+    dropRatePerSec: 0.50,
+    hullStrength: 1.18,
+    engineType: 'twin-prop',
+    propOffsets: [[-2.6, 0.92, -2.25], [2.6, 0.92, -2.25]],
+    dropBayOffset: [0, -0.68, 0.25],
+    wingtipOffsets: [[-9.2, 1.45, 0.15], [9.2, 1.45, 0.15]],
+    primaryColor: [0.16, 0.36, 0.22],    // Forestry pine emerald
+    secondaryColor: [0.94, 0.90, 0.80],  // Warm expedition cream
+    accentColor: [0.94, 0.44, 0.10],     // Smokejumper orange
+    trimColor: [0.13, 0.14, 0.16],
+    stats: { capacity: 64, speed: 66, agility: 88, rugged: 95 },
+  },
+  {
+    id: 'ridgewing',
+    code: 'S-110',
+    name: 'Ridgewing',
+    role: 'Swept-Wing Jet Super Tanker',
+    tagline: 'Twin-turbofan heavy retardant jet capable of laying 12-ton firebreaks at 260 KT.',
+    layout: 'jettanker',
+    dryMassKg: 21400,
+    maxWaterKg: 12000,
+    maxFuelKg: 4800,
+    maxThrustN: 138000,
+    wingAreaM2: 94,
+    cruiseKnots: 196,
+    stallKnotsEmpty: 72,
+    stallKnotsFull: 94,
+    maxKnots: 268,
+    rollRate: 1.42,
+    pitchRate: 1.12,
+    yawRate: 0.62,
+    canScoop: false,
+    dropRatePerSec: 0.32,
+    hullStrength: 1.30,
+    engineType: 'twin-jet',
+    propOffsets: [[-4.2, -0.05, -1.8], [4.2, -0.05, -1.8]],
+    dropBayOffset: [0, -0.95, 0.5],
+    wingtipOffsets: [[-13.4, 0.85, 2.2], [13.4, 0.85, 2.2]],
+    primaryColor: [0.76, 0.80, 0.85],    // Brushed titanium aluminum
+    secondaryColor: [0.86, 0.15, 0.12],  // Heavy tanker vermilion
+    accentColor: [0.98, 0.76, 0.14],     // High-vis tail stripe
+    trimColor: [0.12, 0.14, 0.18],
+    stats: { capacity: 100, speed: 100, agility: 60, rugged: 98 },
   },
 ];
 
@@ -387,11 +451,18 @@ export function buildAirframeMeshes(spec) {
     body.addBox( 0.80, 1.08, -3.1, 0.10, 0.62, 1.85, cTrim, mMetal);
     body.addBox( 0.00, 1.12, -3.95, 0.08, 0.54, 0.12, cTrim, mMetal);
 
-    // High parasol main wings (span 20.8m) with red tips & yellow rescue bands
+    // High parasol main wings (span 20.8m) with dark leading-edge de-ice boots, crimson tips & bold livery stripes!
     body.addAirfoilSpan(-0.9, -7.8, 1.44, 1.54, -1.35, -1.0, 2.75, 2.15, 0.44, 0.32, cSec, mPaint);
     body.addAirfoilSpan(-7.8, -10.4, 1.54, 1.58, -1.0, -0.72, 2.15, 1.35, 0.32, 0.18, cPrim, mPaint);
     body.addAirfoilSpan( 0.9,  7.8, 1.44, 1.54, -1.35, -1.0, 2.75, 2.15, 0.44, 0.32, cSec, mPaint);
     body.addAirfoilSpan( 7.8,  10.4, 1.54, 1.58, -1.0, -0.72, 2.15, 1.35, 0.32, 0.18, cPrim, mPaint);
+    // Bold contrasting top-wing registration bands & charcoal leading-edge boots so wings look handcrafted & crisp!
+    body.addBox(-5.1, 1.72, -0.15, 1.15, 0.06, 2.15, cPrim, mPaint);
+    body.addBox( 5.1, 1.72, -0.15, 1.15, 0.06, 2.15, cPrim, mPaint);
+    body.addBox(-5.1, 1.73, -0.15, 0.36, 0.07, 2.18, cAcc, mPaint);
+    body.addBox( 5.1, 1.73, -0.15, 0.36, 0.07, 2.18, cAcc, mPaint);
+    body.addBox(-5.6, 1.50, -1.24, 9.2, 0.22, 0.24, cTrim, mMetal);
+    body.addBox( 5.6, 1.50, -1.24, 9.2, 0.22, 0.24, cTrim, mMetal);
     body.addBox(0, 1.46, 0.05, 2.1, 0.42, 2.75, cPrim, mPaint); // Center wing box fairing
 
     // Wingtip amphibious stabilizing floats/pontoons
@@ -466,7 +537,7 @@ export function buildAirframeMeshes(spec) {
       body.addVerticalFin(bx, 0.8, 3.9, 5.4, 6.8, 2.45, 1.35, 0.26, 0.14, cSec, mPaint);
     }
     body.addAirfoilSpan(-3.7, 3.7, 3.25, 3.25, 6.1, 6.1, 1.65, 1.65, 0.20, 0.20, cAcc, mPaint);
-  } else {
+  } else if (spec.layout === 'sar') {
     // V-45 FJORDVANGUARD: Sleek twin-engine T-tail maritime storm SAR interceptor
     body.addLoftZ([
       { z: -6.5, rx: 0.02, ry: 0.02, yOff: 0.16, color: cTrim, mat: mMetal },
@@ -499,6 +570,60 @@ export function buildAirframeMeshes(spec) {
     body.addVerticalFin(0, 0.68, 4.15, 5.2, 7.0, 2.7, 1.45, 0.28, 0.14, cSec, mPaint);
     body.addAirfoilSpan(0, -3.5, 4.05, 4.02, 6.5, 7.05, 1.55, 0.95, 0.20, 0.11, cPrim, mPaint);
     body.addAirfoilSpan(0,  3.5, 4.05, 4.02, 6.5, 7.05, 1.55, 0.95, 0.20, 0.11, cPrim, mPaint);
+  }
+  if (spec.layout === 'radial') {
+    // D-64 ASHHOUND: Forestry emerald/cream strut-braced twin-radial bush tanker
+    body.addLoftZ([
+      { z: -5.8, rx: 0.02, ry: 0.02, yOff: 0.15, color: cAcc, mat: mPaint },
+      { z: -5.1, rx: 0.54, ry: 0.52, yOff: 0.16, color: cAcc, mat: mPaint },
+      { z: -3.2, rx: 0.96, ry: 1.02, yOff: 0.22, color: cSec, mat: mPaint },
+      { z:  1.4, rx: 0.98, ry: 1.04, yOff: 0.22, color: cPrim, mat: mPaint },
+      { z:  4.8, rx: 0.56, ry: 0.62, yOff: 0.38, color: cPrim, mat: mPaint },
+      { z:  7.8, rx: 0.16, ry: 0.24, yOff: 0.62, color: cAcc, mat: mPaint },
+      { z:  8.1, rx: 0.02, ry: 0.02, yOff: 0.64, color: cAcc, mat: mPaint },
+    ], 14);
+    body.addBox(0, 1.04, -3.1, 1.48, 0.52, 1.85, cGlass, mGlass, 0, -0.15);
+    body.addBox(0, -0.70, 0.35, 1.25, 0.24, 3.0, cTrim, mMetal);
+    body.addAirfoilSpan(-0.8, -9.2, 1.38, 1.46, -1.2, -0.95, 2.55, 1.75, 0.38, 0.20, cSec, mPaint);
+    body.addAirfoilSpan( 0.8,  9.2, 1.38, 1.46, -1.2, -0.95, 2.55, 1.75, 0.38, 0.20, cSec, mPaint);
+    body.addBox(-6.6, 1.62, -0.1, 2.4, 0.07, 1.9, cAcc, mPaint);
+    body.addBox( 6.6, 1.62, -0.1, 2.4, 0.07, 1.9, cAcc, mPaint);
+    for (const [px, py, pz] of spec.propOffsets) {
+      body.addCylinderZ(px, py, pz + 0.1, pz + 2.4, 0.52, 0.38, cTrim, mMetal, 12);
+      body.addCylinderZ(px, py, pz - 0.18, pz + 0.15, 0.44, 0.50, cAcc, mPaint, 12);
+    }
+    body.addVerticalFin(0, 0.72, 4.1, 5.2, 7.0, 2.55, 1.4, 0.26, 0.14, cPrim, mPaint);
+    body.addAirfoilSpan(0, -3.4, 1.65, 1.65, 6.1, 6.5, 1.6, 1.0, 0.18, 0.10, cSec, mPaint);
+    body.addAirfoilSpan(0,  3.4, 1.65, 1.65, 6.1, 6.5, 1.6, 1.0, 0.18, 0.10, cSec, mPaint);
+  } else if (spec.layout === 'jettanker') {
+    // S-110 RIDGEWING: Slept-wing brushed-titanium & vermilion heavy jet air tanker
+    body.addLoftZ([
+      { z: -7.8, rx: 0.02, ry: 0.02, yOff: 0.18, color: cTrim, mat: mMetal },
+      { z: -6.9, rx: 0.68, ry: 0.66, yOff: 0.20, color: cSec, mat: mPaint },
+      { z: -4.2, rx: 1.38, ry: 1.42, yOff: 0.34, color: cPrim, mat: mMetal },
+      { z:  2.2, rx: 1.40, ry: 1.44, yOff: 0.34, color: cPrim, mat: mMetal },
+      { z:  6.4, rx: 0.88, ry: 0.96, yOff: 0.52, color: cSec, mat: mPaint },
+      { z:  9.6, rx: 0.26, ry: 0.36, yOff: 0.78, color: cSec, mat: mPaint },
+      { z: 10.1, rx: 0.02, ry: 0.02, yOff: 0.80, color: cSec, mat: mPaint },
+    ], 16);
+    // Heavy under-belly 12-ton retardant tank fairing + red spine + dark cockpit wrap windscreen
+    body.addBox(0, -0.92, 0.45, 1.65, 0.42, 6.2, cSec, mPaint);
+    body.addBox(0, 1.24, -4.65, 1.88, 0.64, 2.35, cGlass, mGlass, 0, -0.22);
+    body.addBox(0, 1.12, -5.10, 1.32, 0.24, 0.38, cGlowCockpit, mGlow);
+    // Swept heavy main wings + winglets + twin underwing turbofan pods with warm exhaust glow
+    body.addAirfoilSpan(-1.25, -13.4, 0.35, 0.95, -2.0, 2.2, 3.85, 1.45, 0.56, 0.20, cPrim, mMetal);
+    body.addAirfoilSpan( 1.25,  13.4, 0.35, 0.95, -2.0, 2.2, 3.85, 1.45, 0.56, 0.20, cPrim, mMetal);
+    body.addBox(-10.2, 0.85, 1.35, 2.8, 0.32, 1.85, cSec, mPaint);
+    body.addBox( 10.2, 0.85, 1.35, 2.8, 0.32, 1.85, cSec, mPaint);
+    for (const s of [-1, 1]) {
+      body.addCylinderZ(s * 4.2, -0.15, -2.4, 1.35, 0.72, 0.58, cTrim, mMetal, 14);
+      body.addCylinderZ(s * 4.2, -0.15, -2.55, -2.25, 0.74, 0.72, cSec, mPaint, 14);
+      body.addDiscZ(s * 4.2, -0.15, 1.38, 0.42, [1.0, 0.54, 0.16], [0, 0.2, 3.4], 12);
+      body.addVerticalFin(s * 13.4, 0.95, 1.9, 2.6, 3.0, 1.45, 0.75, 0.16, 0.08, cAcc, mPaint);
+    }
+    body.addVerticalFin(0, 1.05, 5.4, 7.2, 9.4, 3.6, 1.8, 0.34, 0.16, cSec, mPaint);
+    body.addAirfoilSpan(0, -4.4, 1.35, 1.55, 7.2, 8.8, 1.85, 0.95, 0.22, 0.11, cPrim, mMetal);
+    body.addAirfoilSpan(0,  4.4, 1.35, 1.55, 7.2, 8.8, 1.85, 0.95, 0.22, 0.11, cPrim, mMetal);
   }
 
   // Wingtip navigation lights (Port Red, Starboard Green) + Tail White Strobe + Nose Landing Lamp

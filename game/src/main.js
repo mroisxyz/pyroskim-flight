@@ -14,10 +14,14 @@ import { TacticalDecisionSystem } from './decisions.js';
 import { HangarWorkshop } from './refits.js';
 import { FlightAudioSynth } from './audio.js';
 import { FlightInput } from './input.js';
+import { VolumetricSkyRenderer } from './clouds.js';
+import { WaterRenderer } from './water.js';
 import { AIRFIELDS, TerrainSystem } from './terrain.js';
 import { FlightDynamics } from './aerodynamics.js';
+import { ParticleSystem } from './particles.js';
 import { MissionDirector } from './missions.js';
 import { HangarUIController } from './hangar.js';
+import { Cockpit3DRenderer } from './cockpit3d.js';
 import { FlightHud } from './hud.js';
 import { parseShotQuery, stageShotScene } from './shots.js';
 import { getAirframeById } from './airframes.js';
@@ -39,7 +43,12 @@ export class PyroskimGame {
     this.mission = new MissionDirector();
     this.decisions = new TacticalDecisionSystem();
     this.workshop = new HangarWorkshop();
-    this.renderer = new WebGL2FlightRenderer(this.glCanvas, this.terrain);
+    this.renderer = new WebGL2FlightRenderer(this.glCanvas, this.terrain, {
+      VolumetricSkyRenderer,
+      WaterRenderer,
+      ParticleSystem,
+      Cockpit3DRenderer,
+    });
     this.hud = new FlightHud(this.hudCanvas);
     this.audio = new FlightAudioSynth();
     this.input = new FlightInput(this.glCanvas, () => this.audio.ensureStarted());

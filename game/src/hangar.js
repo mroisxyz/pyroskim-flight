@@ -5,6 +5,7 @@ import { AIRFRAMES } from './airframes.js';
 import { WEATHER_LIST } from './weather.js';
 import { CAMPAIGN_SORTIES } from './missions.js';
 import { HANGAR_REFITS, PILOT_MEDALS_TOTAL } from './refits.js';
+import { AIRFIELDS, LAKE_ZONE } from './terrain.js';
 
 export class HangarUIController {
   constructor(callbacks) {
@@ -17,6 +18,7 @@ export class HangarUIController {
     this.sortieListEl = document.getElementById('sortie-list');
     this.specDetailEl = document.getElementById('spec-detail');
     this.sortieDetailEl = document.getElementById('sortie-detail');
+    this.mapEl = document.getElementById('caldera-map');
     this.telemetryEl = document.getElementById('telemetry-summary');
     this.purseEl = document.getElementById('workshop-purse');
     this.launchBtn = document.getElementById('btn-launch');
@@ -96,7 +98,7 @@ export class HangarUIController {
       ['Gates Cleared', `${mission.gatesCleared} / ${mission.gates.length}`],
       ['Touchdown Rate', landing ? `${landing.fpm} FPM (${landing.label})` : (crashed ? flight.crashReason : 'In Flight')],
       ['Fuel Remaining', `${Math.round(flight.fuelFill * 100)}%`],
-      ['6-Part Airframe', `${Math.round(damage.hull * 100)}% (${damage.activeFaultNote})`],
+      ['8-Part Airframe', `${Math.round(damage.hull * 100)}% (${damage.activeFaultNote})`],
     ];
     this.debriefBodyEl.innerHTML = rows
       .map(([k, v]) => `<div class="debrief-row"><span>${k}</span><strong>${v}</strong></div>`)
@@ -157,10 +159,10 @@ export class HangarUIController {
       `;
     }
 
-    // 2. 18 Hangar Refits Workshop (compact interactive chips)
+    // 2. 24 Hangar Refits Workshop (compact interactive 4-slot showcase on apron rail)
     if (this.refitListEl) {
       const inst = this.workshop ? this.workshop.installed : new Set(['ram-scoops', 'phos-nozzles', 'slotted-flaps', 'ceramic-belly']);
-      this.refitListEl.innerHTML = HANGAR_REFITS.slice(0, 6).map((r) => `
+      this.refitListEl.innerHTML = HANGAR_REFITS.slice(0, 4).map((r) => `
         <button class="refit-chip ${inst.has(r.id) ? 'installed' : ''}" data-refit="${r.id}" title="${r.effect}">
           <span>${inst.has(r.id) ? '✓' : '+'} ${r.name}</span>
           <small>${inst.has(r.id) ? 'FITTED' : `${r.cost} CR`}</small>
@@ -226,6 +228,52 @@ export class HangarUIController {
           <span class="pill-wx">${activeSortie.fires.length} FIRES · ${activeSortie.gates.length} GATES</span>
         </div>
         <p class="sortie-brief">${activeSortie.brief}</p>
+      `;
+    }
+
+    // 5. Live SVG Tactical Caldera Route Chart plotting all 6 Airfields, Mirror Lake & Active Sortie Leg!
+    if (this.mapEl) {
+      const mx = (wx) => Math.round(((wx + 1150) / 2250) * 280);
+      const my = (wz) => Math.round(((wz + 1080) / 1880) * 112);
+      const sp = activeSortie.spawnPos || [0, 100, 480];
+      const startPt = [mx(sp[0]), my(sp[2])];
+      const firePts = (activeSortie.fires || []).slice(0, 3).map((f) => [mx(f.x), my(f.z)]);
+      const targetAf = AIRFIELDS.find((a) => a.id === activeSortie.targetAirfield) || AIRFIELDS[0];
+      const endPt = [mx(targetAf.x), my(targetAf.z)];
+      const legPts = [startPt, ...firePts, endPt].map((p) => p.join(',')).join(' ');
+
+      const shortNames = {
+        kestrel: 'KESTREL',
+        glacier: 'GLACIER',
+        stormwatch: 'STORMWATCH',
+        timberline: 'TIMBER',
+        ashcanyon: 'CANYON',
+        mirrordock: 'MIRROR',
+      };
+      const afNodes = AIRFIELDS.map((af) => {
+        const ax = mx(af.x);
+        const ay = my(af.z);
+        const isTarget = af.id === targetAf.id;
+        const lblX = af.id === 'stormwatch' ? ax + 14 : ax;
+        return `
+          <circle cx="${ax}" cy="${ay}" r="${isTarget ? 4.2 : 3}" fill="${isTarget ? '#4ef7b4' : '#e6f5ff'}" stroke="#07131e" stroke-width="1.2" />
+          <text x="${lblX}" y="${ay + 10}" fill="${isTarget ? '#4ef7b4' : '#cbe4f2'}" font-size="7.5" font-family="monospace" font-weight="700" text-anchor="middle">${shortNames[af.id] || af.id.toUpperCase()}</text>
+        `;
+      }).join('');
+
+      const fireNodes = activeSortie.fires.map((f) => `
+        <circle cx="${mx(f.x)}" cy="${my(f.z)}" r="6" fill="rgba(255,102,38,0.45)" />
+        <circle cx="${mx(f.x)}" cy="${my(f.z)}" r="2.8" fill="#ff9d2e" />
+      `).join('');
+
+      this.mapEl.innerHTML = `
+        <svg viewBox="0 0 280 112" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="38" height="112" fill="#134763" opacity="0.85" />
+          <ellipse cx="${mx(LAKE_ZONE.cx)}" cy="${my(LAKE_ZONE.cz)}" rx="30" ry="26" fill="#217c98" stroke="#6ce2ff" stroke-width="1.1" />
+          <polyline points="${legPts}" fill="none" stroke="#ffd159" stroke-width="1.8" stroke-dasharray="4 3" />
+          ${fireNodes}
+          ${afNodes}
+        </svg>
       `;
     }
   }

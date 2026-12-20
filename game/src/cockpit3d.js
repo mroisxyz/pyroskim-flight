@@ -348,56 +348,20 @@ export class Cockpit3DRenderer {
 
   render(aspect, flight, mission, damage, windSample, weatherSystem, drawPbrMeshFn) {
     const gl = this.gl;
-    this._updateDashboardTexture(flight, mission, damage, windSample);
-
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
 
+    // Render 3D directional-sunlit upper canopy arches, overhead compass housing, and exterior nose cowling.
+    // The native high-DPI sculpted walnut/brass instrument deck & stitched-leather gloved yoke render cleanly
+    // in hud.js at 1:1 native pixel resolution so every gauge, placard & hand detail is razor-sharp.
     const proj = mat4Perspective(62 * DEG2RAD, aspect, 0.08, 20.0);
-    const vib = Math.sin(flight.propAngle * 1.4) * 0.0016 * flight.rpm;
-    const swayX = -flight.controls.roll * 0.024;
-    const swayY = -flight.controls.pitch * 0.016 + vib;
+    const vib = Math.sin(flight.propAngle * 1.4) * 0.0014 * flight.rpm;
+    const swayX = -flight.controls.roll * 0.020;
+    const swayY = -flight.controls.pitch * 0.014 + vib;
 
     const frameModel = mat4Identity();
     frameModel[12] = swayX;
     frameModel[13] = swayY;
     drawPbrMeshFn(this.frameMesh, frameModel, proj);
-
-    // Moving pilot yoke with gloved hands positioned clearly in lower-left foreground
-    const yokeRoll = -flight.controls.roll * 0.52;
-    const yokePitchZ = -0.74 - flight.controls.pitch * 0.055;
-    const cr = Math.cos(yokeRoll);
-    const sr = Math.sin(yokeRoll);
-    const yokeModel = mat4Identity();
-    yokeModel[0] = cr * 0.80;  yokeModel[1] = sr * 0.80;
-    yokeModel[4] = -sr * 0.80; yokeModel[5] = cr * 0.80;
-    yokeModel[10] = 0.80;
-    yokeModel[12] = -0.26 + swayX;
-    yokeModel[13] = -0.44 + swayY;
-    yokeModel[14] = yokePitchZ;
-    drawPbrMeshFn(this.yokeMesh, yokeModel, proj);
-
-    const thAngle = -0.45 + flight.throttle * 0.85;
-    const ct = Math.cos(thAngle);
-    const st = Math.sin(thAngle);
-    const leverModel = mat4Identity();
-    leverModel[5] = ct * 0.82;  leverModel[6] = st * 0.82;
-    leverModel[9] = -st * 0.82; leverModel[10] = ct * 0.82;
-    leverModel[0] = 0.82;
-    leverModel[12] = 0.34 + swayX;
-    leverModel[13] = -0.49 + swayY;
-    leverModel[14] = -0.74;
-    drawPbrMeshFn(this.leverMesh, leverModel, proj);
-
-    gl.useProgram(this.dashProgram);
-    gl.bindVertexArray(this.dashVao);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.dashTex);
-    gl.uniform1i(this.uDashTex, 0);
-    gl.uniformMatrix4fv(this.uProj, false, proj);
-    gl.uniformMatrix4fv(this.uModel, false, frameModel);
-    gl.uniform1f(this.uBacklight, 0.35 + weatherSystem.preset.nightFactor * 0.65);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-    gl.bindVertexArray(null);
   }
 }

@@ -60,14 +60,14 @@ void main() {
     float line = exp(-abs(p.x) * 5.0) * (1.0 - abs(p.y));
     alpha = line * vColor.a;
   } else if (vKind > 0.5) {
-    // Sculpted flickering wildfire flame tongue (deep orange-red edge -> bright amber-gold heart, NEVER blinding white!)
+    // Sculpted flickering wildfire flame tongue (deep crimson-orange base -> warm amber core, crisp edges)
     if (r > 1.0) discard;
-    float taper = smoothstep(1.0, 0.0, length(vec2(p.x * (1.15 + vUv.y * 0.8), p.y * 0.92)));
-    float flicker = 0.78 + 0.22 * sin(p.x * 9.0 + vUv.y * 7.0);
-    float core = exp(-r * r * 5.2);
+    float taper = smoothstep(0.95, 0.0, length(vec2(p.x * (1.35 + vUv.y * 0.9), p.y * 0.86)));
+    float flicker = 0.80 + 0.20 * sin(p.x * 11.0 + vUv.y * 8.0);
+    float core = exp(-r * r * 6.5);
     alpha = clamp(taper * flicker * vColor.a, 0.0, 0.95);
-    col = mix(vec3(0.95, 0.18, 0.03), vColor.rgb, clamp(taper * 1.15, 0.0, 1.0));
-    col = mix(col, vec3(2.2, 1.35, 0.32), core * 0.65);
+    col = mix(vec3(0.82, 0.10, 0.02), vColor.rgb, clamp(taper * 1.10, 0.0, 1.0));
+    col = mix(col, vec3(1.85, 0.92, 0.20), core * 0.52);
   } else {
     // Soft volumetric billow (smoke, crimson fire-retardant curtain, white mist, steam)
     if (r > 1.0) discard;
@@ -218,15 +218,15 @@ export class ParticleSystem {
         vx: flight.vel[0] * 0.36 + (this.rng() - 0.5) * 3.8,
         vy: -14 - this.rng() * 10,
         vz: flight.vel[2] * 0.36 + (this.rng() - 0.5) * 3.8,
-        size: 2.3 + this.rng() * 2.1,
-        grow: 4.4,
+        size: 2.5 + this.rng() * 2.2,
+        grow: 4.8,
         age: 0,
-        life: 1.9 + this.rng() * 0.8,
+        life: 2.1 + this.rng() * 0.8,
         // Vivid Phos-Chek fire-retardant crimson slurry + glistening white water mist curtain
-        r: isRetardant ? 1.25 : 0.88,
-        g: isRetardant ? 0.14 : 0.95,
-        b: isRetardant ? 0.10 : 1.0,
-        a: isRetardant ? 0.90 : 0.68,
+        r: isRetardant ? 1.38 : 0.92,
+        g: isRetardant ? 0.16 : 0.96,
+        b: isRetardant ? 0.18 : 1.0,
+        a: isRetardant ? 0.94 : 0.72,
         rot: this.rng() * Math.PI * 2,
         kind: 0,
         gravity: 17.5,
@@ -310,55 +310,55 @@ export class ParticleSystem {
     for (let i = 0; i < fires.length; i++) {
       const f = fires[i];
       if (f.intensity <= 0.03) continue;
-      // Crisp orange-red wildfire flames licking over burning pines (controlled radiance so they never white-out!)
+      // Crisp crimson-orange wildfire flames hugging the burning treeline (sharp silhouette, never fuzzy!)
       const flameCount = Math.ceil(f.intensity * 2);
       for (let k = 0; k < flameCount; k++) {
         const ang = this.rng() * Math.PI * 2;
-        const dist = Math.sqrt(this.rng()) * f.radius * 0.78;
+        const dist = Math.sqrt(this.rng()) * f.radius * 0.74;
         const fx = f.x + Math.cos(ang) * dist;
         const fz = f.z + Math.sin(ang) * dist;
         const fy = terrain.getHeight(fx, fz);
         this.spawn({
           x: fx,
-          y: fy + 2.5 + this.rng() * 4.5,
+          y: fy + 2.0 + this.rng() * 3.5,
           z: fz,
-          vx: wx * 0.25 + (this.rng() - 0.5) * 3.5,
-          vy: 10 + this.rng() * 11 * f.intensity,
-          vz: wz * 0.25 + (this.rng() - 0.5) * 3.5,
-          size: 5.5 + this.rng() * 6.5 * f.intensity,
-          grow: -1.6,
+          vx: wx * 0.22 + (this.rng() - 0.5) * 3.0,
+          vy: 8.5 + this.rng() * 9.0 * f.intensity,
+          vz: wz * 0.22 + (this.rng() - 0.5) * 3.0,
+          size: 3.4 + this.rng() * 3.8 * f.intensity,
+          grow: -1.4,
           age: 0,
-          life: 0.70 + this.rng() * 0.45,
-          r: 1.95, g: 0.48 + this.rng() * 0.35, b: 0.08, a: 0.85,
-          rot: (this.rng() - 0.5) * 0.35,
+          life: 0.62 + this.rng() * 0.38,
+          r: 1.48, g: 0.28 + this.rng() * 0.24, b: 0.04, a: 0.88,
+          rot: (this.rng() - 0.5) * 0.30,
           kind: 1,
-          gravity: -5.0,
+          gravity: -4.2,
         });
       }
 
-      // Towering dark charcoal & ember-lit wildfire smoke plumes rising above the burning ridge
-      if (this.rng() < 0.75) {
+      // Towering dark charcoal wildfire smoke plumes rising cleanly above the ridge
+      if (this.rng() < 0.70) {
         const ang = this.rng() * Math.PI * 2;
-        const dist = this.rng() * f.radius * 0.70;
+        const dist = this.rng() * f.radius * 0.65;
         const sx = f.x + Math.cos(ang) * dist;
         const sz = f.z + Math.sin(ang) * dist;
         const sy = terrain.getHeight(sx, sz);
-        const warmUnder = this.rng() < 0.35;
+        const warmUnder = this.rng() < 0.28;
         this.spawn({
           x: sx,
-          y: sy + 12 + this.rng() * 8,
+          y: sy + 14 + this.rng() * 8,
           z: sz,
           vx: wx * 0.65 + (this.rng() - 0.5) * 4,
-          vy: 14 + this.rng() * 9 * f.intensity,
+          vy: 15 + this.rng() * 9 * f.intensity,
           vz: wz * 0.65 + (this.rng() - 0.5) * 4,
-          size: 13 + this.rng() * 11,
-          grow: 9.0,
+          size: 11 + this.rng() * 9,
+          grow: 7.5,
           age: 0,
-          life: 4.0 + this.rng() * 2.2,
-          r: warmUnder ? 0.48 : 0.16,
-          g: warmUnder ? 0.22 : 0.16,
-          b: warmUnder ? 0.12 : 0.17,
-          a: 0.52,
+          life: 3.6 + this.rng() * 2.0,
+          r: warmUnder ? 0.38 : 0.12,
+          g: warmUnder ? 0.16 : 0.13,
+          b: warmUnder ? 0.09 : 0.15,
+          a: 0.58,
           rot: this.rng() * Math.PI * 2,
           kind: 0,
           gravity: -1.2,

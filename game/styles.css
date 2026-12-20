@@ -56,9 +56,9 @@ body {
   width: 306px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px;
-  background: linear-gradient(165deg, rgba(8, 16, 26, 0.84), rgba(6, 12, 20, 0.72));
+  gap: 6px;
+  padding: 12px;
+  background: linear-gradient(165deg, rgba(8, 16, 26, 0.86), rgba(6, 12, 20, 0.76));
   border: 1px solid rgba(92, 186, 224, 0.34);
   border-radius: 8px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -113,7 +113,7 @@ body {
   background: rgba(15, 29, 44, 0.72);
   border: 1px solid rgba(92, 166, 205, 0.25);
   border-radius: 5px;
-  padding: 7px 8px;
+  padding: 5px 7px;
   text-align: left;
   color: #dceef8;
   cursor: pointer;
@@ -208,23 +208,23 @@ body {
 
 .weather-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
 }
 
 .wx-chip {
   background: rgba(15, 29, 44, 0.72);
   border: 1px solid rgba(92, 166, 205, 0.25);
   border-radius: 5px;
-  padding: 6px 4px;
+  padding: 5px 2px;
   color: #d6edf8;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
 }
 
@@ -347,10 +347,24 @@ body {
 .sortie-scroll {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-height: 292px;
+  gap: 3px;
+  max-height: 204px;
   overflow-y: auto;
   padding-right: 2px;
+}
+
+.route-map-box {
+  background: linear-gradient(150deg, #163327, #1c3a2b 55%, #12242d);
+  border: 1px solid rgba(94, 188, 220, 0.42);
+  border-radius: 5px;
+  height: 112px;
+  overflow: hidden;
+}
+
+.route-map-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .sortie-item {

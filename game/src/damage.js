@@ -1,5 +1,5 @@
-// 6-Part per-component airframe damage, thermal stress, aerodynamic fault physics,
-// and graded runway landing telemetry for PYROSKIM v2.
+// 8-Part per-component airframe damage, thermal stress, aerodynamic fault physics,
+// fleet donor-part borrowing, and graded runway landing telemetry for PYROSKIM v3.
 
 import { clamp } from './math.js';
 
@@ -10,30 +10,34 @@ export class DamageAndTelemetry {
 
   reset() {
     this.parts = {
-      engine: 1.0,
+      engL: 1.0,
+      engR: 1.0,
       leftWing: 1.0,
       rightWing: 1.0,
       tail: 1.0,
+      flaps: 1.0,
       gear: 1.0,
       scoop: 1.0,
     };
+    this.borrowedParts = {};
     this.hull = 1.0;
     this.engineTemp = 0.28;
     this.engineWear = 0.0;
     this.thermalWarning = false;
     this.overspeedWarning = false;
     this.lowFuelWarning = false;
-    this.activeFaultNote = 'ALL 6 SYSTEMS NOMINAL';
+    this.activeFaultNote = 'ALL 8 SYSTEMS NOMINAL';
     this.lastLanding = null;
-    this.bestLandingFpm = 114;
-    this.totalWaterDroppedKg = 48600;
-    this.totalFiresSuppressed = 11;
+    this.bestLandingFpm = 108;
+    this.totalWaterDroppedKg = 64200;
+    this.totalFiresSuppressed = 16;
     this.sortieEvents = [];
   }
 
   applyPartHit(partKey, amount, reason = '') {
-    if (!(partKey in this.parts)) return;
-    this.parts[partKey] = clamp(this.parts[partKey] - amount, 0.18, 1.0);
+    const key = partKey === 'engine' ? 'engR' : partKey;
+    if (!(key in this.parts)) return;
+    this.parts[key] = clamp(this.parts[key] - amount, 0.18, 1.0);
     this.syncOverallHull();
     if (reason) this.sortieEvents.push(reason);
   }
@@ -41,50 +45,55 @@ export class DamageAndTelemetry {
   syncOverallHull() {
     const vals = Object.values(this.parts);
     this.hull = vals.reduce((a, b) => a + b, 0) / vals.length;
-    this.engineWear = 1 - this.parts.engine;
+    const engAvg = (this.parts.engL + this.parts.engR) * 0.5;
+    this.engineWear = 1 - engAvg;
 
-    // Derive crisp human-readable aerodynamic fault effect for HUD & cockpit
     if (this.parts.rightWing < 0.85) {
-      this.activeFaultNote = `R WING ${Math.round(this.parts.rightWing * 100)}% · ROLLS RIGHT`;
+      this.activeFaultNote = `R WING ${Math.round(this.parts.rightWing * 100)}% · ROLLS RIGHT · HOLD 2° L`;
     } else if (this.parts.leftWing < 0.85) {
-      this.activeFaultNote = `L WING ${Math.round(this.parts.leftWing * 100)}% · ROLLS LEFT`;
-    } else if (this.parts.gear < 0.85) {
-      this.activeFaultNote = `GEAR ${Math.round(this.parts.gear * 100)}% · BENT STRUT`;
-    } else if (this.parts.engine < 0.85) {
-      this.activeFaultNote = `ENGINE ${Math.round(this.parts.engine * 100)}% · HOT OIL`;
+      this.activeFaultNote = `L WING ${Math.round(this.parts.leftWing * 100)}% · ROLLS LEFT · STALL +4 KT`;
+    } else if (this.parts.flaps < 0.85) {
+      this.activeFaultNote = `FLAPS ${Math.round(this.parts.flaps * 100)}% · ASYM DRAG · +5 KT REF`;
     } else if (this.parts.tail < 0.85) {
       this.activeFaultNote = `TAIL ${Math.round(this.parts.tail * 100)}% · SLOW PITCH AUTHORITY`;
+    } else if (this.parts.gear < 0.85) {
+      this.activeFaultNote = `GEAR ${Math.round(this.parts.gear * 100)}% · BENT STRUT`;
+    } else if (this.parts.engL < 0.85 || this.parts.engR < 0.85) {
+      const minEng = Math.round(Math.min(this.parts.engL, this.parts.engR) * 100);
+      this.activeFaultNote = `ENGINE ${minEng}% · HOT OIL · THRUST CAP`;
     } else {
-      this.activeFaultNote = 'ALL 6 AIRFRAME SYSTEMS NOMINAL';
+      this.activeFaultNote = 'ALL 8 AIRFRAME SYSTEMS NOMINAL';
     }
   }
 
   getFlightPenalties() {
-    // Asymmetric wing damage creates real roll pull & slightly higher stall speed
-    const rollPull = (this.parts.leftWing - this.parts.rightWing) * 0.22;
-    const stallPenaltyKt = ((1 - this.parts.leftWing) + (1 - this.parts.rightWing)) * 12;
+    const engAvg = (this.parts.engL + this.parts.engR) * 0.5;
+    const rollPull = (this.parts.leftWing - this.parts.rightWing) * 0.24 + (this.parts.engL - this.parts.engR) * 0.08;
+    const stallPenaltyKt = ((1 - this.parts.leftWing) + (1 - this.parts.rightWing)) * 12 + (1 - this.parts.flaps) * 6;
     const pitchScale = 0.65 + this.parts.tail * 0.35;
-    const thrustScale = 0.58 + this.parts.engine * 0.42;
+    const thrustScale = 0.56 + engAvg * 0.44;
     return { rollPull, stallPenaltyKt, pitchScale, thrustScale };
   }
 
   update(dt, flight, windSample) {
     const spec = flight.spec;
-    const targetTemp = 0.24 + flight.throttle * 0.56 - clamp(flight.airspeedKnots / 220, 0, 0.20) + (1 - this.parts.engine) * 0.25;
+    const engAvg = (this.parts.engL + this.parts.engR) * 0.5;
+    const targetTemp = 0.24 + flight.throttle * 0.56 - clamp(flight.airspeedKnots / 220, 0, 0.20) + (1 - engAvg) * 0.28;
     const fireHeat = windSample ? windSample.heatExposure : 0;
     this.engineTemp = clamp(this.engineTemp + (targetTemp + fireHeat * 0.48 - this.engineTemp) * dt * 1.4, 0.15, 1.0);
     this.thermalWarning = fireHeat > 0.24 || this.engineTemp > 0.84;
 
     if (fireHeat > 0.34) {
       const wear = (fireHeat - 0.34) * dt * (0.14 / spec.hullStrength);
-      this.applyPartHit('rightWing', wear * 0.9);
-      this.applyPartHit('engine', wear * 0.6);
-      this.applyPartHit('scoop', wear * 0.5);
+      this.applyPartHit('rightWing', wear * 0.85);
+      this.applyPartHit('engR', wear * 0.55);
+      this.applyPartHit('scoop', wear * 0.45);
     }
 
     this.overspeedWarning = flight.airspeedKnots > spec.maxKnots * 0.96;
     if (flight.airspeedKnots > spec.maxKnots * 1.02) {
       this.applyPartHit('leftWing', dt * 0.08);
+      this.applyPartHit('flaps', dt * 0.07);
       this.applyPartHit('tail', dt * 0.06);
     }
 
