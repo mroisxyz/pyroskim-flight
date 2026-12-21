@@ -320,19 +320,19 @@ export class ParticleSystem {
         const fy = terrain.getHeight(fx, fz);
         this.spawn({
           x: fx,
-          y: fy + 2.0 + this.rng() * 3.5,
+          y: fy + 1.8 + this.rng() * 3.0,
           z: fz,
-          vx: wx * 0.22 + (this.rng() - 0.5) * 3.0,
-          vy: 8.5 + this.rng() * 9.0 * f.intensity,
-          vz: wz * 0.22 + (this.rng() - 0.5) * 3.0,
-          size: 3.4 + this.rng() * 3.8 * f.intensity,
-          grow: -1.4,
+          vx: wx * 0.20 + (this.rng() - 0.5) * 2.5,
+          vy: 7.5 + this.rng() * 7.5 * f.intensity,
+          vz: wz * 0.20 + (this.rng() - 0.5) * 2.5,
+          size: 2.5 + this.rng() * 2.8 * f.intensity,
+          grow: -1.1,
           age: 0,
-          life: 0.62 + this.rng() * 0.38,
-          r: 1.48, g: 0.28 + this.rng() * 0.24, b: 0.04, a: 0.88,
-          rot: (this.rng() - 0.5) * 0.30,
+          life: 0.58 + this.rng() * 0.34,
+          r: 1.52, g: 0.24 + this.rng() * 0.20, b: 0.03, a: 0.90,
+          rot: (this.rng() - 0.5) * 0.25,
           kind: 1,
-          gravity: -4.2,
+          gravity: -3.8,
         });
       }
 
@@ -396,8 +396,8 @@ export class ParticleSystem {
       this.emitLakeScoopSpray(flight);
     }
 
-    // Wingtip vortices during high-G banking turns
-    if (!flight.onGround && Math.abs(flight.roll) > 0.22 && flight.airspeedKnots > 80) {
+    // Sleek fine wingtip condensation ribbons during crisp banking turns (never thick tubes!)
+    if (!flight.onGround && Math.abs(flight.roll) > 0.14 && flight.airspeedKnots > 75) {
       const basis = flight.getBasis();
       for (const tip of flight.spec.wingtipOffsets) {
         const tx = flight.pos[0] + basis.right[0] * tip[0] + basis.up[0] * tip[1] - basis.forward[0] * tip[2];
@@ -405,9 +405,9 @@ export class ParticleSystem {
         const tz = flight.pos[2] + basis.right[2] * tip[0] + basis.up[2] * tip[1] - basis.forward[2] * tip[2];
         this.spawn({
           x: tx, y: ty, z: tz,
-          vx: wx * 0.2, vy: 0, vz: wz * 0.2,
-          size: 1.0, grow: 2.2, age: 0, life: 0.75,
-          r: 0.92, g: 0.95, b: 1.0, a: 0.26,
+          vx: wx * 0.10, vy: 0, vz: wz * 0.10,
+          size: 0.42, grow: 0.48, age: 0, life: 0.65,
+          r: 0.96, g: 0.98, b: 1.0, a: 0.22,
           rot: 0, kind: 0, gravity: 0,
         });
       }

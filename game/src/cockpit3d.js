@@ -93,25 +93,12 @@ export class Cockpit3DRenderer {
     frame.addBox(-0.46, -0.072, -0.84, 0.095, 0.036, 0.065, [0.92, 0.16, 0.12], [0.2, 0.35, 0.85]);
     frame.addBox( 0.46, -0.072, -0.84, 0.105, 0.032, 0.060, [0.98, 0.68, 0.14], [0.2, 0.30, 1.25]);
 
-    // Panoramic braced 3D canopy frame (angled A-pillars + corner braces + top header arch)
-    frame.addBox(-0.88, 0.26, -0.86, 0.075, 0.88, 0.09, gunmetal, mMetal, -0.24, 0.10);
-    frame.addBox( 0.88, 0.26, -0.86, 0.075, 0.88, 0.09, gunmetal, mMetal,  0.24, 0.10);
-    frame.addBox(-0.56, 0.48, -0.94, 0.045, 0.32, 0.05, darkMetal, mMetal, -0.68, 0.08);
-    frame.addBox( 0.56, 0.48, -0.94, 0.045, 0.32, 0.05, darkMetal, mMetal,  0.68, 0.08);
-    frame.addBox( 0.00, 0.61, -0.82, 1.72, 0.11, 0.30, darkMetal, mMetal);
+    // Clean sleek 3D canopy side A-pillars + top roof arch (zero clunky hanging corner blocks!)
+    frame.addBox(-0.92, 0.26, -0.84, 0.065, 0.88, 0.08, gunmetal, mMetal, -0.18, 0.08);
+    frame.addBox( 0.92, 0.26, -0.84, 0.065, 0.88, 0.08, gunmetal, mMetal,  0.18, 0.08);
+    frame.addBox( 0.00, 0.62, -0.82, 1.88, 0.10, 0.28, darkMetal, mMetal);
 
-    // Overhead magnetic wet compass & illuminated switch bank
-    frame.addBox(0.00, 0.50, -0.90, 0.12, 0.095, 0.10, darkMetal, mMetal);
-    frame.addBox(0.00, 0.50, -0.845, 0.085, 0.038, 0.02, [0.15, 0.95, 0.72], [0, 0.2, 2.2]);
-    frame.addBox(-0.42, 0.56, -0.76, 0.10, 0.028, 0.04, [0.16, 0.96, 0.45], [0, 0.2, 2.0]);
-    frame.addBox(-0.26, 0.56, -0.76, 0.10, 0.028, 0.04, [1.0, 0.72, 0.12], [0, 0.2, 2.2]);
-    frame.addBox( 0.26, 0.56, -0.76, 0.10, 0.028, 0.04, [0.22, 0.82, 1.0], [0, 0.2, 2.0]);
-    frame.addBox( 0.42, 0.56, -0.76, 0.10, 0.028, 0.04, [0.95, 0.22, 0.18], [0, 0.2, 1.8]);
-    for (let i = -7; i <= 7; i++) {
-      frame.addBox(i * 0.11, -0.085, -0.76, 0.015, 0.010, 0.015, brassAccent, mMetal);
-    }
-
-    // Subtle exterior nose cowling & vermilion stripe visible just ahead of glare shield
+    // Subtle exterior nose cowling & vermilion center-line stripe ahead of glare shield
     frame.addBox(0, -0.22, -1.62, 1.05, 0.16, 1.05, [0.15, 0.17, 0.20], mMetal, 0, 0.07);
     frame.addBox(-0.50, -0.20, -1.62, 0.08, 0.11, 1.02, [0.88, 0.20, 0.14], [0.25, 0.35, 0], 0, 0.07);
     frame.addBox( 0.50, -0.20, -1.62, 0.08, 0.11, 1.02, [0.88, 0.20, 0.14], [0.25, 0.35, 0], 0, 0.07);

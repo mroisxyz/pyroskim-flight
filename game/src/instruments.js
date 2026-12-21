@@ -671,7 +671,24 @@ export function drawSculptedCockpitPanel(ctx, w, h, flight, mission, damage, win
 
   ctx.save();
 
-  // 1. Subtle realistic thermal-stress hairline crack on right windscreen glass (proves battle-flown immersion!)
+  // 1. Subtle spinning propeller motion-blur rings around twin engine nacelles + thermal crack on glass!
+  for (const pxNorm of [0.215, 0.785]) {
+    const pcx = Math.round(w * pxNorm);
+    const pcy = Math.round(h * 0.488);
+    ctx.save();
+    const discGrad = ctx.createRadialGradient(pcx, pcy, 12, pcx, pcy, 118);
+    discGrad.addColorStop(0, 'rgba(30, 36, 44, 0.0)');
+    discGrad.addColorStop(0.75, 'rgba(30, 36, 44, 0.14)');
+    discGrad.addColorStop(0.92, 'rgba(245, 200, 62, 0.28)');
+    discGrad.addColorStop(1, 'rgba(245, 200, 62, 0.0)');
+    ctx.fillStyle = discGrad;
+    ctx.beginPath();
+    ctx.arc(pcx, pcy, 118, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Subtle realistic thermal-stress hairline crack on right windscreen glass (proves battle-flown immersion!)
   const cxCrack = Math.round(w * 0.74);
   const cyCrack = Math.round(h * 0.30);
   ctx.strokeStyle = 'rgba(235, 246, 255, 0.52)';
@@ -910,9 +927,9 @@ export function drawSculptedCockpitPanel(ctx, w, h, flight, mission, damage, win
   drawQuadLever(qx + 174, 'DROP', flight.waterFill, '#f58b28', `${Math.round(flight.waterFill * 100)}%`);
 
   // 7. SCULPTED STITCHED-LEATHER GLOVED AVIATOR HANDS GRIPPING THE MOVING CONTROL YOKE!
-  // Positioned neatly along the lower cockpit edge so every 6-pack dial readout stays 100% legible!
+  // Positioned neatly along the lower cockpit edge so ZERO pixels of RPM or V/S readouts are overlapped!
   const yokeX = subX + 238;
-  const yokeY = h - 18;
+  const yokeY = h - 8;
   const yokeTilt = -flight.controls.roll * 0.45;
   ctx.save();
   ctx.translate(yokeX, yokeY);
@@ -920,40 +937,40 @@ export function drawSculptedCockpitPanel(ctx, w, h, flight, mission, damage, win
 
   // Dark anodized steel yoke U-bar & center badge
   ctx.strokeStyle = '#14181e';
-  ctx.lineWidth = 17;
+  ctx.lineWidth = 16;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-152, -46);
-  ctx.quadraticCurveTo(-152, 12, -74, 12);
-  ctx.lineTo(74, 12);
-  ctx.quadraticCurveTo(152, 12, 152, -46);
+  ctx.moveTo(-156, -34);
+  ctx.quadraticCurveTo(-156, 8, -74, 8);
+  ctx.lineTo(74, 8);
+  ctx.quadraticCurveTo(156, 8, 156, -34);
   ctx.stroke();
 
   ctx.strokeStyle = '#3b4452';
   ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.moveTo(-152, -42);
-  ctx.quadraticCurveTo(-152, 8, -74, 8);
-  ctx.lineTo(74, 8);
-  ctx.quadraticCurveTo(152, 8, 152, -42);
+  ctx.moveTo(-156, -31);
+  ctx.quadraticCurveTo(-156, 5, -74, 5);
+  ctx.lineTo(74, 5);
+  ctx.quadraticCurveTo(156, 5, 156, -31);
   ctx.stroke();
 
   // Center aircraft yoke hub medallion
   ctx.fillStyle = '#181e26';
-  ctx.beginPath(); ctx.roundRect(-50, -14, 100, 30, 7); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-48, -16, 96, 26, 6); ctx.fill();
   ctx.strokeStyle = '#b8944f';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = '#f2dfb2';
   ctx.font = 'bold 12px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(flight.spec.code, 0, 1);
+  ctx.fillText(flight.spec.code, 0, -3);
 
   // Sculpted stitched-leather gloved aviator hands gripping left & right horns!
   const drawGlovedHand = (side) => {
     ctx.save();
-    ctx.translate(side * 152, -22);
-    ctx.scale(side * 0.88, 0.88);
+    ctx.translate(side * 156, -18);
+    ctx.scale(side * 0.80, 0.80);
     // Flight jacket cuff
     ctx.fillStyle = '#2d3a2c';
     ctx.beginPath(); ctx.roundRect(-24, 34, 52, 42, 6); ctx.fill();

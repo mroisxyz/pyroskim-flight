@@ -554,22 +554,29 @@ export function buildAirframeMeshes(spec) {
     body.addBox( 1.02, 0.22, -0.5, 0.12, 0.28, 6.4, cSec, mPaint);
     body.addBox(0, 1.02, -3.45, 1.54, 0.56, 2.1, cGlass, mGlass, 0, -0.18);
     body.addBox(0, 0.88, -3.95, 1.10, 0.22, 0.34, [0.16, 0.85, 1.0], mGlow);
-    // Low-mid swept wings + twin nacelles + searchlight pod
+    // Low-mid swept wings + dark leading-edge de-ice boots + high-vis coast-guard stripes + twin nacelles
     body.addAirfoilSpan(-0.95, -9.4, 0.32, 0.68, -1.45, -0.35, 2.65, 1.35, 0.40, 0.18, cPrim, mPaint);
     body.addAirfoilSpan( 0.95,  9.4, 0.32, 0.68, -1.45, -0.35, 2.65, 1.35, 0.40, 0.18, cPrim, mPaint);
-    body.addBox(-6.8, 0.56, 0.1, 2.5, 0.30, 1.65, cSec, mPaint);
-    body.addBox( 6.8, 0.56, 0.1, 2.5, 0.30, 1.65, cSec, mPaint);
+    body.addBox(-5.2, 0.56, -0.92, 7.6, 0.16, 0.22, cTrim, mMetal);
+    body.addBox( 5.2, 0.56, -0.92, 7.6, 0.16, 0.22, cTrim, mMetal);
+    body.addBox(-6.6, 0.62, 0.08, 2.5, 0.24, 1.65, cSec, mPaint);
+    body.addBox( 6.6, 0.62, 0.08, 2.5, 0.24, 1.65, cSec, mPaint);
+    body.addBox(-4.2, 0.60, 0.08, 0.55, 0.25, 1.78, cAcc, mPaint);
+    body.addBox( 4.2, 0.60, 0.08, 0.55, 0.25, 1.78, cAcc, mPaint);
     for (const [px, py, pz] of spec.propOffsets) {
-      body.addCylinderZ(px, py, pz + 0.1, pz + 2.7, 0.44, 0.30, cPrim, mPaint, 12);
+      body.addCylinderZ(px, py, pz + 0.1, pz + 2.7, 0.46, 0.32, cTrim, mMetal, 12);
+      body.addCylinderZ(px, py, pz + 0.3, pz + 1.9, 0.48, 0.44, cSec, mPaint, 12);
       body.addCylinderZ(px, py, pz - 0.34, pz + 0.12, 0.05, 0.22, cMetal, mMetal, 10);
     }
-    // Bright under-wing SAR searchlight emitting HDR glow
-    body.addCylinderZ(-4.8, 0.08, -1.65, -0.65, 0.22, 0.20, cTrim, mMetal, 10);
-    body.addDiscZ(-4.8, 0.08, -1.68, 0.20, [0.95, 0.98, 1.0], [0, 0.1, 6.0], 12);
-    // T-Tail
+    // Bright under-wing SAR searchlight emitting HDR glow + visible forward beacon beam
+    body.addCylinderZ(-4.8, 0.08, -1.65, -0.65, 0.24, 0.22, cTrim, mMetal, 10);
+    body.addDiscZ(-4.8, 0.08, -1.68, 0.22, [0.95, 0.98, 1.0], [0, 0.1, 6.2], 12);
+    body.addBox(0, 1.12, 1.4, 0.22, 0.16, 5.2, cSec, mPaint); // Dorsal spine stripe
+    // T-Tail with crisp red vertical fin & cyan rescue stripe
     body.addVerticalFin(0, 0.68, 4.15, 5.2, 7.0, 2.7, 1.45, 0.28, 0.14, cSec, mPaint);
     body.addAirfoilSpan(0, -3.5, 4.05, 4.02, 6.5, 7.05, 1.55, 0.95, 0.20, 0.11, cPrim, mPaint);
     body.addAirfoilSpan(0,  3.5, 4.05, 4.02, 6.5, 7.05, 1.55, 0.95, 0.20, 0.11, cPrim, mPaint);
+    body.addBox(0, 4.16, 6.85, 6.8, 0.06, 0.36, cSec, mPaint);
   }
   if (spec.layout === 'radial') {
     // D-64 ASHHOUND: Forestry emerald/cream strut-braced twin-radial bush tanker

@@ -145,15 +145,19 @@ void main() {
     0.0,
     triplanarDetail(vWorldPos + vec3(0.0, 0.0, 1.5), N, 0.095) - dFine
   );
-  N = normalize(N - bump * (0.28 + slope * 0.65));
+  // Blend smooth interpolated normal with crisp faceted screen-space normal so alpine slopes & cliffs pop!
+  vec3 flatN = normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos)));
+  N = normalize(mix(N, flatN, 0.34));
+  N = normalize(N - bump * (0.36 + slope * 0.72));
 
-  // Multi-biome alpine albedo blending with rich emerald meadow, sunlit autumn clearing & crisp granite strata
+  // Rich stylized-photoreal alpine biome palette: sunlit meadows, emerald valleys, warm terraced fields & slate crags
   float dMicro = triplanarDetail(vWorldPos, N, 0.24);
-  vec3 wetShore = vec3(0.24, 0.20, 0.15) * (0.82 + 0.32 * dFine);
-  vec3 pineGrass = mix(vec3(0.07, 0.21, 0.08), vec3(0.15, 0.31, 0.11), dMed) * (0.84 + 0.32 * dMicro);
-  vec3 dryMeadow = mix(vec3(0.28, 0.29, 0.12), vec3(0.38, 0.28, 0.14), dFine) * (0.86 + 0.26 * dMicro);
-  vec3 granite = mix(vec3(0.18, 0.19, 0.22), vec3(0.39, 0.37, 0.36), dFine * 0.55 + dMed * 0.30 + strata * 0.15);
-  vec3 snow = vec3(0.88, 0.92, 0.98) * (0.94 + 0.06 * dMicro);
+  float terrace = smoothstep(0.32, 0.68, fract(h * 0.032 + dMed * 0.8));
+  vec3 wetShore = vec3(0.46, 0.38, 0.26) * (0.85 + 0.25 * dFine); // Crisp golden-pebble caldera lakeshore!
+  vec3 pineGrass = mix(vec3(0.08, 0.26, 0.10), vec3(0.18, 0.38, 0.14), dMed) * (0.86 + 0.28 * dMicro);
+  vec3 dryMeadow = mix(vec3(0.34, 0.36, 0.14), vec3(0.46, 0.34, 0.16), terrace * 0.5 + dFine * 0.5) * (0.88 + 0.22 * dMicro);
+  vec3 granite = mix(vec3(0.19, 0.20, 0.24), vec3(0.42, 0.40, 0.39), dFine * 0.45 + strata * 0.35 + dMed * 0.20);
+  vec3 snow = vec3(0.92, 0.95, 1.0) * (0.94 + 0.06 * dMicro);
 
   vec3 albedo = mix(pineGrass, dryMeadow, smoothstep(0.46, 0.80, dMed));
   albedo = mix(wetShore, albedo, smoothstep(0.6, 6.5, h));
@@ -865,14 +869,14 @@ export class WebGL2FlightRenderer {
     this.papiLightMeshes = {
       red: this.uploadPbrMesh((() => {
         const b = new MeshBuilder();
-        b.addBox(0, 0.55, 0, 1.5, 0.9, 1.1, [0.16, 0.18, 0.2], [0.4, 0.5, 0]);
-        b.addBox(0, 0.65, 0, 1.25, 0.62, 1.24, [1.0, 0.16, 0.10], [0, 0.1, 4.8]);
+        b.addBox(0, 0.85, 0, 2.4, 1.4, 1.4, [0.14, 0.16, 0.19], [0.4, 0.5, 0]);
+        b.addBox(0, 0.98, 0, 2.1, 1.05, 1.65, [1.0, 0.14, 0.08], [0, 0.1, 6.2]);
         return b.finalize();
       })()),
       white: this.uploadPbrMesh((() => {
         const b = new MeshBuilder();
-        b.addBox(0, 0.55, 0, 1.5, 0.9, 1.1, [0.16, 0.18, 0.2], [0.4, 0.5, 0]);
-        b.addBox(0, 0.65, 0, 1.25, 0.62, 1.24, [1.0, 0.96, 0.88], [0, 0.1, 5.2]);
+        b.addBox(0, 0.85, 0, 2.4, 1.4, 1.4, [0.14, 0.16, 0.19], [0.4, 0.5, 0]);
+        b.addBox(0, 0.98, 0, 2.1, 1.05, 1.65, [1.0, 0.98, 0.90], [0, 0.1, 6.6]);
         return b.finalize();
       })()),
     };
@@ -906,29 +910,30 @@ export class WebGL2FlightRenderer {
       b.addBox(0, 0.18, 0, W + 8, 0.36, L + 14, [0.22, 0.23, 0.24], mConcrete);
       b.addBox(0, 0.25, 0, W, 0.30, L, [0.10, 0.11, 0.12], mAsphalt);
 
-      // Painted white threshold piano keys + bold geometric runway numbers (09 / 27 / 36 / 06) + aiming bars
+      // Painted white threshold piano keys + BIG BOLD geometric runway numbers ("09" / "27") readable from cockpit!
       for (const end of [-1, 1]) {
         const tz = end * (halfL - 16);
-        for (let k = -3; k <= 3; k++) {
+        for (let k = -4; k <= 4; k++) {
           if (k === 0) continue;
-          b.addBox(k * 3.8, 0.43, tz, 1.8, 0.04, 18, [0.95, 0.96, 0.94], mPaint);
+          b.addBox(k * 3.4, 0.44, tz, 2.1, 0.05, 22, [0.98, 0.99, 0.96], [0.05, 0.5, 0.14]);
         }
-        // Bold painted runway threshold numeral block ("09" / "27") readable from cockpit short final!
-        const nz = end * (halfL - 38);
+        // Extra-bold painted runway threshold numeral block ("09") so cockpit short-final pops unmistakably!
+        const nz = end * (halfL - 44);
+        const mNum = [0.05, 0.5, 0.14];
         // Left digit "0"
-        b.addBox(-5.6, 0.435, nz, 1.1, 0.04, 12.5, [0.96, 0.97, 0.95], mPaint);
-        b.addBox(-1.8, 0.435, nz, 1.1, 0.04, 12.5, [0.96, 0.97, 0.95], mPaint);
-        b.addBox(-3.7, 0.435, nz - 5.7, 4.9, 0.04, 1.2, [0.96, 0.97, 0.95], mPaint);
-        b.addBox(-3.7, 0.435, nz + 5.7, 4.9, 0.04, 1.2, [0.96, 0.97, 0.95], mPaint);
-        // Right digit "9" (or "6")
-        b.addBox(2.0, 0.435, nz - 2.8, 1.1, 0.04, 6.6, [0.96, 0.97, 0.95], mPaint);
-        b.addBox(5.8, 0.435, nz, 1.1, 0.04, 12.5, [0.96, 0.97, 0.95], mPaint);
-        b.addBox(3.9, 0.435, nz - 5.7, 4.9, 0.04, 1.2, [0.96, 0.97, 0.95], mPaint);
-        b.addBox(3.9, 0.435, nz, 4.9, 0.04, 1.2, [0.96, 0.97, 0.95], mPaint);
-        b.addBox(3.9, 0.435, nz + 5.7, 4.9, 0.04, 1.2, [0.96, 0.97, 0.95], mPaint);
+        b.addBox(-7.4, 0.445, nz, 1.6, 0.05, 17.5, [0.98, 0.99, 0.96], mNum);
+        b.addBox(-1.8, 0.445, nz, 1.6, 0.05, 17.5, [0.98, 0.99, 0.96], mNum);
+        b.addBox(-4.6, 0.445, nz - 7.9, 7.2, 0.05, 1.8, [0.98, 0.99, 0.96], mNum);
+        b.addBox(-4.6, 0.445, nz + 7.9, 7.2, 0.05, 1.8, [0.98, 0.99, 0.96], mNum);
+        // Right digit "9"
+        b.addBox(2.2, 0.445, nz - 3.9, 1.6, 0.05, 9.5, [0.98, 0.99, 0.96], mNum);
+        b.addBox(7.8, 0.445, nz, 1.6, 0.05, 17.5, [0.98, 0.99, 0.96], mNum);
+        b.addBox(5.0, 0.445, nz - 7.9, 7.2, 0.05, 1.8, [0.98, 0.99, 0.96], mNum);
+        b.addBox(5.0, 0.445, nz, 7.2, 0.05, 1.8, [0.98, 0.99, 0.96], mNum);
+        b.addBox(5.0, 0.445, nz + 7.9, 7.2, 0.05, 1.8, [0.98, 0.99, 0.96], mNum);
 
-        b.addBox(-8.5, 0.43, end * (halfL - 66), 3.6, 0.04, 22, [0.94, 0.95, 0.92], mPaint);
-        b.addBox( 8.5, 0.43, end * (halfL - 66), 3.6, 0.04, 22, [0.94, 0.95, 0.92], mPaint);
+        b.addBox(-9.0, 0.44, end * (halfL - 76), 4.0, 0.05, 24, [0.96, 0.97, 0.94], mNum);
+        b.addBox( 9.0, 0.44, end * (halfL - 76), 4.0, 0.05, 24, [0.96, 0.97, 0.94], mNum);
       }
 
       // Dashed centerline stripes along full runway
@@ -967,19 +972,30 @@ export class WebGL2FlightRenderer {
         b.addBox(ax * 0.5, 0.42, az + 24, Math.abs(ax) - 4, 0.04, 0.7, [0.96, 0.76, 0.12], mPaint);
         b.addBox(ax - 8, 0.42, az, 0.7, 0.04, 58, [0.96, 0.76, 0.12], mPaint);
 
-        // Iconic arched fire-base hangar building with corrugated ribs, safety hazard stripe & interior floodlights
+        // Warm open-bay wooden/red-timber & steel fire-base hangar with glowing interior lamps & sliding barn doors!
         const hx = ax + 34;
         const hz = az - 4;
-        b.addBox(hx, 8.2, hz, 34, 16.4, 46, [0.32, 0.36, 0.42], mMetal);
-        b.addBox(hx, 17.5, hz, 36.5, 2.4, 48.5, [0.76, 0.20, 0.14], mMetal); // Vermilion fire-base roof fascia
-        b.addBox(hx - 17.1, 14.2, hz, 0.5, 1.1, 46.2, [0.96, 0.72, 0.12], mPaint); // Amber safety stripe above door
-        for (let rib = -20; rib <= 20; rib += 5) {
-          b.addBox(hx - 17.05, 15.6, hz + rib, 0.4, 2.0, 0.55, [0.22, 0.25, 0.30], mMetal);
+        // Back wall + side walls + warm illuminated hangar interior backdrop (no flat black rectangle!)
+        b.addBox(hx + 15.5, 8.2, hz, 2.5, 16.4, 46, [0.46, 0.34, 0.22], mConcrete); // Warm wood-lit interior back wall
+        b.addBox(hx + 13.8, 5.2, hz, 0.6, 5.4, 22, [0.22, 0.24, 0.28], mMetal); // Tool pegboard wall
+        b.addBox(hx, 8.2, hz - 22, 34, 16.4, 2.2, [0.74, 0.22, 0.14], mMetal); // Vermilion north side wall
+        b.addBox(hx, 8.2, hz + 22, 34, 16.4, 2.2, [0.74, 0.22, 0.14], mMetal); // Vermilion south side wall
+        b.addBox(hx, 17.5, hz, 37.5, 2.6, 49.5, [0.76, 0.20, 0.14], mMetal); // Vermilion fire-base roof fascia
+        b.addBox(hx - 17.1, 14.4, hz, 0.6, 1.4, 46.5, [0.96, 0.72, 0.12], mPaint); // Amber safety beam
+        b.addBox(hx - 16.6, 6.2, hz - 20.5, 1.2, 12.2, 8.5, [0.68, 0.18, 0.12], mMetal); // Open sliding red hangar door L
+        b.addBox(hx - 16.6, 6.2, hz + 20.5, 1.2, 12.2, 8.5, [0.68, 0.18, 0.12], mMetal); // Open sliding red hangar door R
+        // Glowing warm-gold hanging industrial hangar bay lamps + workbench inside!
+        for (const lz of [-11, 0, 11]) {
+          b.addBox(hx - 4, 13.8, hz + lz, 2.4, 0.9, 2.4, [1.0, 0.86, 0.48], [0, 0.2, 5.2]);
+          b.addBox(hx + 6, 13.8, hz + lz, 2.4, 0.9, 2.4, [1.0, 0.82, 0.44], [0, 0.2, 4.6]);
         }
-        b.addBox(hx - 16.6, 6.2, hz, 1.4, 12.2, 34, [0.06, 0.07, 0.09], mAsphalt); // Dark open hangar bay
-        // Glowing interior warm hangar floodlights
-        b.addBox(hx - 15.8, 12.6, hz - 10, 1.2, 0.8, 4.5, [1.0, 0.86, 0.52], [0, 0.2, 4.2]);
-        b.addBox(hx - 15.8, 12.6, hz + 10, 1.2, 0.8, 4.5, [1.0, 0.86, 0.52], [0, 0.2, 4.2]);
+        // Spare emerald-and-gold aircraft wing resting on a rolling workshop mechanic dolly on the apron!
+        b.addBox(ax + 2, 1.25, az + 14, 10.5, 0.45, 2.2, [0.14, 0.44, 0.24], mPaint);
+        b.addBox(ax + 2, 1.28, az + 14, 2.2, 0.48, 2.25, [0.96, 0.72, 0.12], mPaint);
+        b.addBox(ax + 2, 0.55, az + 14, 6.4, 0.45, 1.8, [0.24, 0.27, 0.31], mMetal); // Rolling dolly frame
+        // Crisp painted apron safety box lines around parked aircraft
+        b.addBox(ax - 12, 0.42, az + 26, 48, 0.04, 0.8, [0.96, 0.76, 0.12], mPaint);
+        b.addBox(ax - 12, 0.42, az - 24, 48, 0.04, 0.8, [0.96, 0.76, 0.12], mPaint);
 
         // Control Tower with glowing cyan observation cab + red roof obstruction beacon
         const tx = ax + 24;
@@ -1017,13 +1033,13 @@ export class WebGL2FlightRenderer {
       this.airfieldMeshes.push({ airfield: af, mesh: this.uploadPbrMesh(b.finalize()), model });
     }
 
-    // Coastal Stormwatch Lighthouse with bright glowing lantern room
+    // Coastal Stormwatch Lighthouse with bright glowing lantern room + dramatic warning beacon bar
     const lh = new MeshBuilder();
-    lh.addBox(0, 7, 0, 7.5, 14, 7.5, [0.92, 0.92, 0.90], mConcrete);
-    lh.addBox(0, 17, 0, 6.2, 8, 6.2, [0.86, 0.16, 0.14], mConcrete);
-    lh.addBox(0, 24, 0, 5.4, 7, 5.4, [0.92, 0.92, 0.90], mConcrete);
-    lh.addBox(0, 29.8, 0, 5.0, 4.6, 5.0, [1.0, 0.92, 0.62], [0, 0.1, 5.8]);
-    lh.addBox(0, 33.5, 0, 6.2, 2.8, 6.2, [0.82, 0.16, 0.14], mMetal);
+    lh.addBox(0, 7, 0, 8.2, 14, 8.2, [0.94, 0.94, 0.92], mConcrete);
+    lh.addBox(0, 17, 0, 6.8, 8, 6.8, [0.88, 0.16, 0.14], mConcrete);
+    lh.addBox(0, 24, 0, 5.8, 7, 5.8, [0.94, 0.94, 0.92], mConcrete);
+    lh.addBox(0, 29.8, 0, 5.6, 5.2, 5.6, [1.0, 0.94, 0.65], [0, 0.1, 6.8]);
+    lh.addBox(0, 34.0, 0, 6.8, 3.0, 6.8, [0.84, 0.16, 0.14], mMetal);
     this.lighthouseMesh = this.uploadPbrMesh(lh.finalize());
     this.lighthouseModel = mat4TranslateRotateScale(LIGHTHOUSE_POS, 0, 0, 0);
   }
