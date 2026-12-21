@@ -27,6 +27,8 @@ export class HangarUIController {
     this.debriefBodyEl = document.getElementById('debrief-body');
     this.btnRetry = document.getElementById('btn-retry');
     this.btnBackHangar = document.getElementById('btn-back-hangar');
+    this.btnRepairWing = document.getElementById('btn-repair-wing');
+    this.btnBorrowWing = document.getElementById('btn-borrow-wing');
 
     this.selectedAirframeId = AIRFRAMES[0].id;
     this.selectedWeatherId = WEATHER_LIST[0].id;
@@ -52,6 +54,22 @@ export class HangarUIController {
     if (this.btnBackHangar) {
       this.btnBackHangar.addEventListener('click', () => {
         this.callbacks.onReturnHangar();
+      });
+    }
+    if (this.btnRepairWing) {
+      this.btnRepairWing.addEventListener('click', () => {
+        if (this.workshop && this.damage && this.workshop.repairPart(this.damage, 'rightWing', 120)) {
+          this.btnRepairWing.innerHTML = '<strong>✓ R-WING REPAIRED</strong><small>Airframe 100% · 0° trim restored</small>';
+          this.updateTelemetry(this.damage, this.workshop);
+        }
+      });
+    }
+    if (this.btnBorrowWing) {
+      this.btnBorrowWing.addEventListener('click', () => {
+        if (this.workshop && this.damage && this.workshop.borrowFleetPart(this.damage, 'K-18', 'rightWing')) {
+          this.btnBorrowWing.innerHTML = '<strong>✓ BORROWED K-18 FLAP</strong><small>Installed · K-18 grounded till RTB</small>';
+          this.updateTelemetry(this.damage, this.workshop);
+        }
       });
     }
   }

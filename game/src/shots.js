@@ -35,6 +35,14 @@ export function stageShotScene(shotName, seed, app) {
     mission.score = 2140;
     mission.gatesCleared = 1;
     if (mission.gates[0]) mission.gates[0].cleared = true;
+    // Add a distant alpine ridge smoke column on the dawn horizon past Kestrel runway for mission continuity!
+    mission.fires.push({
+      x: 520,
+      y: terrain.getHeight(520, 320),
+      z: 320,
+      radius: 36,
+      intensity: 0.72,
+    });
     damage.applyPartHit('rightWing', 0.22, 'Ember heat warped right flap');
 
     flight.resetInFlight([-325, 32, 480], Math.PI * 0.5, -0.05, 0.0, 96, 0.68, 0.82);

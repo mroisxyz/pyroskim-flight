@@ -208,28 +208,28 @@ export class ParticleSystem {
     const by = flight.pos[1] + basis.right[1] * bay[0] + basis.up[1] * bay[1] - basis.forward[1] * bay[2];
     const bz = flight.pos[2] + basis.right[2] * bay[0] + basis.up[2] * bay[1] - basis.forward[2] * bay[2];
 
-    for (let i = 0; i < 10; i++) {
-      const isRetardant = this.rng() < 0.65;
-      const spread = (this.rng() - 0.5) * 2.6;
+    for (let i = 0; i < 12; i++) {
+      const isRetardant = this.rng() < 0.72;
+      const spread = (this.rng() - 0.5) * 1.35;
       this.spawn({
-        x: bx + basis.right[0] * spread + (this.rng() - 0.5) * 1.4,
-        y: by - 1.2 - this.rng() * 1.6,
-        z: bz + basis.right[2] * spread + (this.rng() - 0.5) * 1.4,
-        vx: flight.vel[0] * 0.36 + (this.rng() - 0.5) * 3.8,
-        vy: -14 - this.rng() * 10,
-        vz: flight.vel[2] * 0.36 + (this.rng() - 0.5) * 3.8,
-        size: 2.5 + this.rng() * 2.2,
-        grow: 4.8,
+        x: bx + basis.right[0] * spread + (this.rng() - 0.5) * 0.7,
+        y: by - 0.8 - this.rng() * 1.1,
+        z: bz + basis.right[2] * spread + (this.rng() - 0.5) * 0.7,
+        vx: flight.vel[0] * 0.42 + (this.rng() - 0.5) * 2.2,
+        vy: -16 - this.rng() * 10,
+        vz: flight.vel[2] * 0.42 + (this.rng() - 0.5) * 2.2,
+        size: 1.05 + this.rng() * 0.95,
+        grow: 1.45,
         age: 0,
-        life: 2.1 + this.rng() * 0.8,
-        // Vivid Phos-Chek fire-retardant crimson slurry + glistening white water mist curtain
-        r: isRetardant ? 1.38 : 0.92,
-        g: isRetardant ? 0.16 : 0.96,
-        b: isRetardant ? 0.18 : 1.0,
-        a: isRetardant ? 0.94 : 0.72,
+        life: 1.55 + this.rng() * 0.55,
+        // Sleek vivid Phos-Chek vermilion-crimson liquid curtain + crisp aerated white mist (never puffy!)
+        r: isRetardant ? 1.24 : 0.94,
+        g: isRetardant ? 0.14 : 0.97,
+        b: isRetardant ? 0.10 : 1.0,
+        a: isRetardant ? 0.92 : 0.62,
         rot: this.rng() * Math.PI * 2,
         kind: 0,
-        gravity: 17.5,
+        gravity: 22.0,
       });
     }
   }
@@ -336,32 +336,32 @@ export class ParticleSystem {
         });
       }
 
-      // Towering dark charcoal wildfire smoke plumes rising cleanly above the ridge
-      if (this.rng() < 0.70) {
+      // Towering dramatic charcoal wildfire smoke columns curling cleanly upward into the alpine sky
+      if (this.rng() < 0.78) {
         const ang = this.rng() * Math.PI * 2;
-        const dist = this.rng() * f.radius * 0.65;
+        const dist = this.rng() * f.radius * 0.58;
         const sx = f.x + Math.cos(ang) * dist;
         const sz = f.z + Math.sin(ang) * dist;
         const sy = terrain.getHeight(sx, sz);
-        const warmUnder = this.rng() < 0.28;
+        const warmUnder = this.rng() < 0.24;
         this.spawn({
           x: sx,
-          y: sy + 14 + this.rng() * 8,
+          y: sy + 14 + this.rng() * 10,
           z: sz,
-          vx: wx * 0.65 + (this.rng() - 0.5) * 4,
-          vy: 15 + this.rng() * 9 * f.intensity,
-          vz: wz * 0.65 + (this.rng() - 0.5) * 4,
-          size: 11 + this.rng() * 9,
-          grow: 7.5,
+          vx: wx * 0.55 + (this.rng() - 0.5) * 3.5,
+          vy: 18 + this.rng() * 11 * f.intensity,
+          vz: wz * 0.55 + (this.rng() - 0.5) * 3.5,
+          size: 9.5 + this.rng() * 7.5,
+          grow: 6.2,
           age: 0,
-          life: 3.6 + this.rng() * 2.0,
-          r: warmUnder ? 0.38 : 0.12,
-          g: warmUnder ? 0.16 : 0.13,
-          b: warmUnder ? 0.09 : 0.15,
-          a: 0.58,
+          life: 4.4 + this.rng() * 2.2,
+          r: warmUnder ? 0.42 : 0.08,
+          g: warmUnder ? 0.16 : 0.09,
+          b: warmUnder ? 0.08 : 0.11,
+          a: 0.68,
           rot: this.rng() * Math.PI * 2,
           kind: 0,
-          gravity: -1.2,
+          gravity: -1.4,
         });
       }
 

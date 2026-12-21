@@ -4,7 +4,7 @@
 import { clamp, createRng, fbm2D, lerp, ridgeNoise2D, smoothstep, v3Normalize } from './math.js';
 
 export const WORLD_HALF_SIZE = 2200;
-export const TERRAIN_GRID = 200;
+export const TERRAIN_GRID = 240;
 
 export const AIRFIELDS = [
   {
@@ -269,21 +269,21 @@ export class TerrainSystem {
 
   _generateForest() {
     const rng = createRng(4077);
-    const targetCount = 1950;
+    const targetCount = 5400;
     let attempts = 0;
-    while (this.trees.length < targetCount && attempts < targetCount * 8) {
+    while (this.trees.length < targetCount && attempts < targetCount * 9) {
       attempts++;
-      const x = (rng() * 2 - 1) * 1650;
-      const z = (rng() * 2 - 1) * 1550;
+      const x = (rng() * 2 - 1) * 1680;
+      const z = (rng() * 2 - 1) * 1580;
       const y = this.getHeight(x, z);
-      if (y < 4.5 || y > 138) continue;
+      if (y < 3.2 || y > 148) continue;
       if (this.isNearAirfieldClearance(x, z)) continue;
       const n = this.getNormal(x, z);
-      if (n[1] < 0.78) continue;
-      const scale = 0.75 + rng() * 0.90;
-      // Rich alpine-autumn conifer tapestry: deep emerald pines + sunlit golden-amber mountain larches!
-      const hueShift = (rng() < 0.30) ? (0.45 + rng() * 0.25) : ((rng() - 0.5) * 0.14);
-      this.trees.push({ x, y: y - 0.4, z, scale, rot: rng() * Math.PI * 2, hueShift });
+      if (n[1] < 0.62) continue;
+      const scale = 0.66 + rng() * 0.94;
+      // Rich alpine-autumn conifer tapestry: deep emerald pines + vibrant sunlit golden-amber larches!
+      const hueShift = (rng() < 0.36) ? (0.42 + rng() * 0.30) : ((rng() - 0.5) * 0.16);
+      this.trees.push({ x, y: y - 0.6, z, scale, rot: rng() * Math.PI * 2, hueShift });
     }
   }
 

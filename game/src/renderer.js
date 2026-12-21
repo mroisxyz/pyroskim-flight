@@ -320,9 +320,9 @@ void main() {
   vec3 V = normalize(uCamPos - vWorldPos);
   vec3 L = normalize(uSunDir);
 
-  // Subtle procedural riveted panel-line shading on metallic aircraft surfaces
-  float panelLine = smoothstep(0.95, 0.99, abs(sin(vLocalPos.z * 3.4))) * 0.06
-                  + smoothstep(0.96, 0.995, abs(sin(vLocalPos.x * 2.8))) * 0.05;
+  // Crisp riveted aviation panel-line seams & subtle dark-silhouette rim definition so every aircraft looks built!
+  float panelLine = smoothstep(0.93, 0.99, abs(sin(vLocalPos.z * 3.4))) * 0.14
+                  + smoothstep(0.94, 0.995, abs(sin(vLocalPos.x * 2.8))) * 0.11;
   vec3 albedo = vColor * (1.0 - panelLine * (1.0 - step(0.5, vMat.z)));
   float metallic = clamp(vMat.x, 0.0, 1.0);
   float roughness = clamp(vMat.y + panelLine * 0.25, 0.06, 0.96);
@@ -358,6 +358,9 @@ void main() {
   vec3 hemiDiffuse = mix(uAmbientGround, uAmbientSky, N.y * 0.5 + 0.5) * albedo * (1.0 - metallic);
 
   color += hemiDiffuse * 0.92 + envRefl * Fenv * (1.0 - roughness * 0.55);
+  // Subtle handcrafted architectural contour darkening at grazing edges (zero flat plastic look at thumbnail size!)
+  float rimInk = smoothstep(0.30, 0.05, ndv) * (1.0 - step(0.4, emissive));
+  color *= (1.0 - rimInk * 0.36);
   color += vColor * emissive;
 
   if (uApplyFog > 0.5) {
@@ -1018,10 +1021,14 @@ export class WebGL2FlightRenderer {
         b.addBox(ax - 36, 4.8, az + 32, 0.45, 9.6, 0.45, [0.84, 0.84, 0.84], mMetal);
         b.addBox(ax - 33.8, 9.0, az + 32, 4.2, 1.2, 1.2, [0.98, 0.42, 0.10], [0.1, 0.6, 0.15]);
 
-        // Apron ground-crew fire-boss mechanics & yellow tow tractor so the hangar apron feels alive!
+        // Apron ground-crew fire-boss mechanics, fuel bowser truck & yellow tow tractor so the hangar feels alive!
         b.addBox(ax + 8, 1.1, az - 18, 3.4, 1.5, 5.2, [0.95, 0.72, 0.12], mMetal); // Tow tug body
         b.addBox(ax + 8, 2.2, az - 17, 2.4, 1.2, 2.4, [0.15, 0.18, 0.22], mMetal); // Tug cab
-        for (const [mx, mz, vest] of [[ax + 4, az - 10, [0.98, 0.46, 0.10]], [ax + 12, az + 8, [0.95, 0.82, 0.14]]]) {
+        // Red & white AvGas / Phos-Chek refueling bowser truck parked by hangar edge
+        b.addBox(ax + 12, 1.6, az + 24, 3.2, 2.0, 7.2, [0.88, 0.18, 0.14], mMetal);
+        b.addBox(ax + 12, 1.4, az + 19.2, 3.0, 1.9, 2.4, [0.94, 0.92, 0.88], mMetal);
+        b.addBox(ax + 12, 2.9, az + 24, 2.4, 0.4, 5.4, [0.96, 0.74, 0.14], mPaint);
+        for (const [mx, mz, vest] of [[ax + 4, az - 10, [0.98, 0.46, 0.10]], [ax + 10, az + 12, [0.95, 0.82, 0.14]], [ax - 2, az + 14, [0.98, 0.46, 0.10]]]) {
           b.addBox(mx, 0.85, mz, 0.55, 1.15, 0.42, [0.18, 0.22, 0.28], mConcrete);
           b.addBox(mx, 1.72, mz, 0.68, 0.85, 0.48, vest, mPaint);
           b.addBox(mx, 2.42, mz, 0.44, 0.44, 0.44, [0.86, 0.68, 0.54], mConcrete);

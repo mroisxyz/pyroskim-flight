@@ -363,6 +363,8 @@ body {
   padding: 5px 10px;
   border-radius: 5px;
   font-family: ui-monospace, Consolas, monospace;
+  text-align: left;
+  cursor: pointer;
 }
 
 .repair-fix {

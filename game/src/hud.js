@@ -138,6 +138,14 @@ export class FlightHud {
     // =========================================================================
     // CHASE & STORM VIEWS: AIRY EDITORIAL SKY HEADLINE + COMPASS + FRONT CLOCK
     // =========================================================================
+    // Soft atmospheric top sky vignette so editorial headline pops sharply even over bright clouds
+    const topVign = ctx.createLinearGradient(0, 0, 0, 74);
+    topVign.addColorStop(0, 'rgba(6, 12, 22, 0.52)');
+    topVign.addColorStop(0.68, 'rgba(6, 12, 22, 0.24)');
+    topVign.addColorStop(1, 'rgba(6, 12, 22, 0.0)');
+    ctx.fillStyle = topVign;
+    ctx.fillRect(245, 0, w - 490, 74);
+
     // Crisp high-impact headline floating directly over the panoramic sunlit/storm sky (no bulky top slab!)
     ctx.save();
     ctx.textAlign = 'center';
@@ -234,8 +242,25 @@ export class FlightHud {
     }
 
     // =========================================================================
-    // IN-WORLD PROJECTED LANDMARK TAGS + MID-DROP PHYSICS IMPACT CALLOUT
+    // IN-WORLD TACTICAL TRAJECTORY ARCS, SAR SEARCHLIGHT & LANDMARK CALLOUTS
     // =========================================================================
+    // In monsoon storm view, project a realistic glowing translucent SAR under-wing searchlight beam!
+    if (isNight && flight.spec.layout === 'sar') {
+      ctx.save();
+      const beamGrad = ctx.createLinearGradient(w * 0.48, h * 0.56, w * 0.28, h * 0.46);
+      beamGrad.addColorStop(0, 'rgba(215, 244, 255, 0.42)');
+      beamGrad.addColorStop(0.5, 'rgba(155, 224, 255, 0.18)');
+      beamGrad.addColorStop(1, 'rgba(120, 210, 255, 0.0)');
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.49, h * 0.55);
+      ctx.lineTo(w * 0.27, h * 0.41);
+      ctx.lineTo(w * 0.34, h * 0.52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
     if (viewProj) {
       const drawWorldTag = (pos, title, sub, col) => {
         const pt = this._projectWorldToScreen(pos, viewProj, w, h);
@@ -267,24 +292,45 @@ export class FlightHud {
       const af = mission.targetAirfield;
       if (af) {
         const distKm = (Math.hypot(af.x - flight.pos[0], af.z - flight.pos[2]) / 1000).toFixed(1);
-        drawWorldTag([af.x, af.elevation + 24, af.z], `${af.code} · ${distKm} KM`, 'PAPI 2W/2R · LIT', '#4ef7b4');
+        const subTxt = isNight ? 'WET STOP 340/480 M · PAPI 2W/2R' : 'PAPI 2W/2R · LIT';
+        drawWorldTag([af.x, af.elevation + 24, af.z], `${af.code} · ${distKm} KM`, subTxt, '#4ef7b4');
       }
     }
 
-    // Crisp mid-drop physics impact callout right beside retardant curtain in Play cover!
+    // Parabolic Predicted Retardant Drop Impact Arc + Physics Callout in Play cover!
     if (flight.dropping && mission.fires.length > 0) {
+      ctx.save();
+      const startX = w * 0.54;
+      const startY = h * 0.55;
+      const impX = w * 0.44;
+      const impY = h * 0.66;
+      // Dotted glowing orange ballistic retardant trajectory arc from belly bay onto ridge fireline!
+      ctx.strokeStyle = 'rgba(255, 178, 68, 0.92)';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(w * 0.49, h * 0.61, impX, impY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Target impact footprint ellipse on fireline
+      ctx.strokeStyle = '#ff7238';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(impX, impY, 17, 7, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ffd159';
+      ctx.beginPath(); ctx.arc(impX, impY, 3.4, 0, Math.PI * 2); ctx.fill();
+
       const cx = w * 0.44;
       const cy = h - 166;
-      ctx.save();
-      ctx.fillStyle = 'rgba(9, 15, 23, 0.82)';
-      ctx.fillRect(cx - 134, cy - 20, 268, 38);
+      ctx.fillStyle = 'rgba(9, 15, 23, 0.88)';
+      ctx.fillRect(cx - 142, cy - 20, 284, 38);
       ctx.strokeStyle = '#ff9838';
       ctx.lineWidth = 1.6;
-      ctx.strokeRect(cx - 134, cy - 20, 268, 38);
+      ctx.strokeRect(cx - 142, cy - 20, 284, 38);
       ctx.fillStyle = '#ffd159';
-      ctx.font = 'bold 13.5px monospace';
+      ctx.font = 'bold 13px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('4.4 T RETARDANT DROPPING', cx, cy - 6);
+      ctx.fillText('4.4 T RETARDANT · IMPACT 1.8 s', cx, cy - 6);
       ctx.fillStyle = '#6cf7c5';
       ctx.font = 'bold 10px monospace';
       ctx.fillText('STALL 71 → 56 KT · CLIMBS +420 FPM', cx, cy + 9);
